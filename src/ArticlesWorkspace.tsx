@@ -114,8 +114,11 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
     <div className="articles-heading"><h1 ref={heading} tabIndex={-1}>Articles</h1><button type="button" className="quiet-button" disabled={busy} onClick={onClose}>Back to study</button></div>
     {!queue ? <>
       <p className="articles-intro">Recall noun gender and use articles in sentences.</p>
-      <div className="articles-select"><span>Practice</span>
-        <MenuSelect ariaLabel="Article practice" value={track} options={tracks} onChange={value => { setTrack(value); setError(null) }}/>
+      <div className="articles-topics" role="group" aria-label="Article practice">
+        {tracks.map(item => <button type="button" key={item.value} aria-pressed={track === item.value}
+          onClick={() => { setTrack(item.value); setError(null) }}>
+          <strong>{item.label}</strong><span>{item.detail}</span>
+        </button>)}
       </div>
       <div className="articles-lesson"><p>{lessons[track]}</p></div>
       {track === 'possessive' && <div className="articles-select"><span>Owner</span>
