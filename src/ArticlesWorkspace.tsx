@@ -71,9 +71,10 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
   }, [progress])
   useEffect(() => { heading.current?.focus({ preventScroll:true }) }, [])
   useEffect(() => {
+    if (repairOpen) return
     if (feedback) feedbackNode.current?.focus({ preventScroll:true })
     else if (identity) promptHeading.current?.focus({ preventScroll:true })
-  }, [identity, feedback, contrastVisible])
+  }, [identity, feedback, contrastVisible, repairOpen])
   const prepareQuestion = () => {
     setAnswer(''); setHelp(track === 'contrast' ? ['contrast'] : []); setContrastVisible(track === 'contrast')
     setFeedback(null); setError(null); setRevealed(false); setRepairOpen(false); setRepaired(false); attemptId.current = null
