@@ -8,8 +8,7 @@
 .articles-topics button[aria-pressed=true] { background:#f8e8b9; }
 .articles-topics strong,.articles-topics span { display:block; }
 .articles-topics span { margin-top:8px; font-size:.9rem; line-height:1.5; }
-.articles-setup label { display:flex; align-items:center; gap:10px; font-size:1rem; }
-.articles-setup input { width:20px; height:20px; flex-shrink:0; }
+.articles-beginner-toggle { display:flex; align-items:center; gap:9px; font-size:.9rem; font-weight:600; }
 .articles-reference { margin:20px 0; background:#f0f0e9; border-radius:18px; padding:16px; }
 .articles-reference summary { font-weight:600; cursor:pointer; }
 .articles-reference p { line-height:1.6; }
@@ -17,8 +16,7 @@
 .articles-reference table { border-collapse:collapse; width:100%; margin-top:16px; font-size:.9rem; }
 .articles-reference caption { text-align:left; margin-bottom:10px; }
 .articles-reference th,.articles-reference td { padding:10px 6px; text-align:left; border-bottom:1px solid #dcded7; }
-.articles-deck { width: min(100%, 700px); margin:28px auto; min-height:0; }
-.articles-deck .articles-card { position:relative; height:auto; min-height:520px; padding:26px; }
+.articles-deck { margin:28px auto; }
 .articles-instruction { margin:30px 0 16px; font-size:.85rem; letter-spacing:.06em; text-transform:uppercase; color:#655747; font-weight:600; }
 .articles-card .articles-prompt { margin:0 0 20px; font: clamp(2rem,5vw,3.5rem)/1.2 Georgia,serif; overflow-wrap:anywhere; }
 .articles-card .articles-context { font-size:1.25rem; line-height:1.6; font-family:inherit; }
@@ -38,7 +36,7 @@
 .articles-summary { background:#fffdf6; border-radius:27px; padding:30px; margin:28px 0; line-height:1.7; }
 .articles-workspace button:focus-visible,.articles-workspace summary:focus-visible { outline:3px solid #74897b; outline-offset:3px; }
 .articles-workspace button:disabled { opacity:.55; cursor:wait; }
-@media(max-width:540px) { .articles-topics { grid-template-columns:1fr; } .articles-heading { align-items:flex-start; } .articles-heading h1 { font-size:1.8rem; } .articles-deck .articles-card { padding:20px; } .articles-reference { padding:12px; } .articles-reference th,.articles-reference td { padding:9px 4px; font-size:.8rem; } }
+@media(max-width:540px) { .articles-topics { grid-template-columns:1fr; } .articles-heading { align-items:flex-start; } .articles-heading h1 { font-size:1.8rem; } .articles-reference { padding:12px; } .articles-reference th,.articles-reference td { padding:9px 4px; font-size:.8rem; } }
 
 .articles-lesson { border-radius:20px; padding:18px 22px; margin:20px 0; background:#fffdf6; line-height:1.65; }
 .articles-lesson h2 { margin:0 0 10px; font-size:1.1rem; }

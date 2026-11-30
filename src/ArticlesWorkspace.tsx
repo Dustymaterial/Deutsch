@@ -83,7 +83,12 @@ export default function ArticlesWorkspace({cards,progress,onSave,onClose,onAnswe
    <p className="articles-intro">Recall noun gender and use articles in sentences.</p>
    <nav className="articles-topics" aria-label="Article practice topic">{tracks.map(item=><button type="button" key={item.value} aria-pressed={track===item.value} onClick={()=>{setTrack(item.value);setError(null)}}><strong>{item.label}</strong><span>{item.detail}</span></button>)}</nav>
    <div className="articles-lesson"><h2>{tracks.find(item=>item.value===track)?.label}</h2><p>{lessons[track]}</p></div>
-   <div className="articles-setup"><label><input type="checkbox" checked={beginner} onChange={event=>setBeginner(event.target.checked)}/> Include six beginner nouns in gender recall</label>
+   <div className="articles-setup"><div className="articles-beginner-toggle">
+    <span id="articles-beginner-label">Include six beginner nouns in gender recall</span>
+    <button className="app-toggle" type="button" role="switch" aria-labelledby="articles-beginner-label" aria-checked={beginner} onClick={()=>setBeginner(value=>!value)}>
+     <span aria-hidden="true" />
+    </button>
+   </div>
     <p>{cards.filter(card=>card.status==='active'&&card.category==='noun').length} active nouns in this study set. Sentence exercises use curated examples.</p>
     <Reference/>
     {error&&<p role="alert">{error}</p>}
