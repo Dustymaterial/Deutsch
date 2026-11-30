@@ -1,3 +1,4 @@
+import { isArticleProgress, mergeArticleProgress } from '../src/articleProgress.mjs'
 import { createOptionalVoiceRouter } from './optionalVoice.js'
 import bcrypt from 'bcryptjs'
 import MongoStore from 'connect-mongo'
@@ -115,6 +116,7 @@ const studyPlanSchema = z.object({
 const progressSchema = z.object({
   cards: z.array(cardSchema).max(10000),
   studyPlan: studyPlanSchema,
+  articlePractice: z.custom(isArticleProgress).optional(),
   studyPlanUpdatedAt: isoDate.optional(),
   expectedRevision: z.number().int().nonnegative(),
 })
@@ -553,6 +555,7 @@ app.get('/api/progress', requireUser, async (req, res) => {
       ? {
           cards: saved.cards,
           studyPlan: saved.studyPlan,
+          articlePractice: saved.articlePractice,
           updatedAt: saved.updatedAt,
           studyPlanUpdatedAt: saved.studyPlanUpdatedAt,
         }
@@ -573,11 +576,16 @@ app.put('/api/progress', requireUser, async (req, res) => {
       : { revision: expectedRevision }),
   }
   try {
+    const existing = result.data.articlePractice ? await progress.findOne({ userId: req.accountUser._id.toString() }) : null
+    let articlePractice
+    try { if (result.data.articlePractice) articlePractice = mergeArticleProgress(existing?.articlePractice, result.data.articlePractice) }
+    catch { return res.status(400).json({ error: 'Article history could not be merged safely.' }) }
     const update = await progress.updateOne(
       filter,
       {
         $set: {
           cards: result.data.cards,
+          ...(articlePractice ? { articlePractice } : {}),
           studyPlan: result.data.studyPlan,
           studyPlanUpdatedAt: result.data.studyPlanUpdatedAt ?? updatedAt,
           updatedAt,

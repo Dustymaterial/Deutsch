@@ -1,3 +1,4 @@
+import { mergeArticleProgress, type ArticleProgress } from './articleProgress.mjs'
 import type { Card } from './deckImport'
 import { resetReviewProgress, scheduleReview, type ReviewEvent } from './scheduler.ts'
 import type { StudyPlan } from './studyPlan'
@@ -6,6 +7,7 @@ import { mergeWordActivity } from './activity.ts'
 export type AccountProgress = {
   cards: Card[]
   studyPlan: StudyPlan
+  articlePractice?: ArticleProgress
 }
 
 const reviewKey = (review: ReviewEvent, replayed: boolean) =>
@@ -125,4 +127,5 @@ export const mergeAccountProgress = (
 ): AccountProgress => ({
   cards: mergeAccountCards(local.cards, remote.cards),
   studyPlan: preferLocalPlan ? local.studyPlan : remote.studyPlan,
+  ...((local.articlePractice || remote.articlePractice) ? { articlePractice: mergeArticleProgress(local.articlePractice, remote.articlePractice) } : {}),
 })

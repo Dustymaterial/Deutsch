@@ -17,7 +17,7 @@ export class DeckLimitError extends Error {}
 // The callback is synchronous. The IDB fallback holds an exclusive read/write
 // transaction while reading and committing localStorage, without migrating data.
 export function withDeckWriteLock<T>(action: () => T, env = environment()): Promise<T> {
-  if (env.locks) return env.locks.request('deutsch-deck-write', { mode: 'exclusive' }, action)
+  if (env.locks) return env.locks.request('deutsch-deck-write', { mode: 'exclusive' }, async () => action())
   return new Promise((resolve, reject) => {
     const open = env.indexedDB.open('deutsch-deck-coordination', 1)
     let blocked = false

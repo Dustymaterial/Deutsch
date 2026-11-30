@@ -299,6 +299,17 @@ try {
   assert.equal(await putAliases({...aliasPayload,cards:[{...aliasCard,pluralUpdatedAt:'invalid'}]}),400)
   assert.equal(await putAliases({...aliasPayload,cards:[{...aliasCard,acceptedAnswersUpdatedAt:'invalid'}]}),400)
   assert.equal(await putAliases(aliasPayload),200)
+  const articleAttempt={id:'article-attempt-1',key:'gender:test',nounId:'noun',skill:'gender',at:'2026-01-01T12:00:00.000Z',correct:true,assisted:false,response:'der'}
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:1,articlePractice:{version:1,attempts:[{...articleAttempt,assisted:'false'}]}}),400)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:1,articlePractice:{version:1,attempts:[articleAttempt]}}),200)
+  const afterArticle=(await request('/api/progress',null,learner.cookie)).body
+  assert.deepEqual(afterArticle.progress.articlePractice.attempts,[articleAttempt])
+  assert.equal(afterArticle.progress.cards[0].dueAt,aliasCard.dueAt)
+  assert.deepEqual(afterArticle.progress.cards[0].reviewHistory,[])
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:2}),200)
+  assert.deepEqual((await request('/api/progress',null,learner.cookie)).body.progress.articlePractice.attempts,[articleAttempt], 'legacy clients must not erase article history')
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:3,articlePractice:{version:1,attempts:[]}}),200)
+  assert.equal((await request('/api/progress',null,learner.cookie)).body.progress.articlePractice.attempts.length,1)
   const savedAliases=(await request('/api/progress',null,learner.cookie)).body.progress.cards[0]
   assert.equal(savedAliases.pluralUpdatedAt,aliasCard.pluralUpdatedAt)
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)

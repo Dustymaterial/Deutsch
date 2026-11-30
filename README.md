@@ -33,11 +33,15 @@ Four practice modes separate introduction, recall, production and recognition:
 
 Mode outcomes remain distinct. Correct Produce and Choose responses use **Hard** scheduling; misses use **Again**. Successful scheduled quiz responses progressively extend intervals. Scheduling is heuristic and does not establish mastery or language proficiency.
 
+**Articles**, available from the study menu, provides separate practice in noun gender, sentence roles, definite and indefinite reference, and article forms in **Nominativ and Akkusativ**. Gender recall uses active nouns in the selected study set, with six optional beginner nouns. Sentence exercises use original, curated examples, including unchanged feminine/neuter forms, predicates after *sein* and objects before subjects. Typed answers precede feedback; optional help provides guided choices and a reference table. Mixed sessions balance the skills.
+
+Article attempts have independent history and review dates. Misses and helped answers return after ten minutes; successful due reviews progress through 1, 3, 7, 14 and 30 days. Correct practice ahead preserves the existing due date. These intervals are heuristics, and article results do not grade or reschedule vocabulary cards. Dativ, preposition patterns and possessive articles are not covered in this release.
+
 Adding vocabulary to reviews schedules its first review **10 minutes later**. First reviews and Again retries use elapsed minutes; longer intervals follow local calendar days. The study area displays the next review time and word count without exposing answers. Repeating today's words leaves their schedules unchanged.
 
 The initial mode is Recall when locally stored reviews are due, otherwise Learn when unseen vocabulary remains. Reviews becoming due or progress syncing do not automatically change the selected mode during a visit. **Tune session** provides study-set filters, review history and confirmed progress resets.
 
-**Goal & pace** configures daily allowances and review limits. Activity records participation in practice, not mastery. Optional study pauses default to 60 seconds after three distinct words are added to reviews or reviewed. **App settings** supports intervals of 3, 5 or 10 words and pauses of 30 seconds, 60 seconds or 2 minutes. Pauses can be skipped or disabled; these defaults are adjustable heuristics.
+**Goal & pace** configures daily allowances and review limits. Activity records participation in vocabulary practice, not mastery; Articles keeps separate attempt counts. Optional study pauses default to 60 seconds after three distinct words are added to reviews or practised, including article answers. Feedback appears before the pause. **App settings** supports intervals of 3, 5 or 10 words and pauses of 30 seconds, 60 seconds or 2 minutes. Pauses can be skipped or disabled; these defaults are adjustable heuristics.
 
 The system complements language instruction. It is not a complete course or an official vhs-Lernportal product. Its learning model prioritizes recall and contextual use without streak pressure or public rankings.
 
@@ -84,8 +88,8 @@ An optional **offline German voice preview** is available through App settings o
 ## Local data and privacy
 
 - **Local study:** core practice requires no account. Offline study is available after the app and vocabulary have been cached during an online visit. Concurrent tabs preserve changes to different words; conflicting edits to one word require a refresh. Failed persistence keeps the study action pending.
-- **Optional sync:** an account synchronizes vocabulary and goals across devices. New accounts require email verification; password recovery uses time-limited codes. Sync and community services require a connection.
-- **Data recovery:** backups preserve review state. Imports are additive by default. Clearing browser data can remove local progress, so external backups remain necessary.
+- **Optional sync:** an account synchronizes vocabulary, goals and article attempts across devices. New accounts require email verification; password recovery uses time-limited codes. Sync and community services require a connection.
+- **Data recovery:** backups preserve vocabulary review state and article attempts. Imports are additive by default. Article history currently holds up to 10,000 attempts and is never silently trimmed. Clearing browser data can remove local progress, so external backups remain necessary.
 - **Message handling:** private and group messages reside on the account server and are never sent to an AI or translation service. Word lookup runs locally; external dictionary links open only on request.
 - **Device storage:** recent chat copies can be stale and accessible to other people using the same browser profile. **Save recent chats on this device** can be disabled in companion tools. Signing out or changing accounts clears saved chat copies and pending messages.
 - **Consent and controls:** blocking ends a companion connection. Reporting, group membership and notification preferences remain under learner control. Optional account and companion emails use Mailjet.

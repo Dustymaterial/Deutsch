@@ -69,6 +69,16 @@ Pauses default to 60 seconds after three distinct added or reviewed words. Allow
 
 Activity counts a word once per local day when added to reviews or reviewed; added/reviewed breakdowns can overlap. It survives resets, backups and merges. Legacy reconstruction may be incomplete. No activity count measures mastery.
 
+### Article practice
+
+`src/articleCurriculum.ts` defines original gender, role, reference and article-form tasks. Sentence tasks use six fixed nouns rather than interpolating unchecked personal nouns. Personal gender prompts preserve lexical identity and recorded gender. Mixed sessions contain up to eight distinct task keys and rotate available skills, prioritizing due tasks within each skill.
+
+`src/articleProgress.mjs` implements the independent scheduler and shared browser/API validation. Unaided due successes use 1/3/7/14/30 calendar days; wrong or assisted answers use ten elapsed minutes. Due timestamps are stored when an attempt is committed, preserving the result across device timezones. Early unaided success records participation without advancing the stage or due date. Vocabulary ratings, daily allowance, activity and schedules are unaffected. Article answers participate in the existing pause counter after feedback.
+
+The local journal uses `deutsch-article-practice-v1`, version 1, with a maximum of 10,000 immutable attempts. `src/articleStorage.ts` reads and merges inside the shared deck write lock. Quota errors, malformed storage, conflicting IDs and account changes reject the save without feedback or navigation. Backups include `articlePractice`; account sync unions attempts and preserves the field when an older client omits it. Exports retain malformed bytes in `articlePracticeRecovery` for manual recovery rather than overwriting them. Article history has no automatic eviction or reset in this release.
+
+Coverage in `tests/articlePractice.test.mjs`, `tests/articleStorage.test.mjs` and the account API fixture checks grammatical targets, scheduling, hint separation, merge conflicts, backup validation, concurrent writes and storage failures. Test day changes in isolated timezone processes and verify mobile layout and keyboard behavior before release. Load the workspace during an online visit before checking it offline; an unloaded module is not available from the shell cache.
+
 ## Goals, content and imports
 
 Daily intensity defaults are Steady (5 new / 30 due, 15 planning minutes), Focused (10 / 50, 30 minutes), and Intensive (15 / 80, 50 minutes). These are ceilings and planning allowances, not required quotas. The editable example goal is B1 about 90 days away with an unknown starting level. Broad course-hour estimates cite [Goethe-Institut guidance](https://www.goethe.de/ins/gb/en/sta/lon/kur/faq.html); vocabulary cards cannot predict CEFR attainment.

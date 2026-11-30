@@ -1,0 +1,10 @@
+export type ArticleSkill = 'gender' | 'case' | 'form' | 'reference'
+export type ArticleAttempt = { id: string; key: string; nounId: string; skill: ArticleSkill; at: string; correct: boolean; assisted: boolean; response: string; nextDueAt?: string }
+export type ArticleProgress = { version: 1; attempts: ArticleAttempt[] }
+export const ARTICLE_STORAGE_KEY: string
+export const MAX_ARTICLE_ATTEMPTS: number
+export function emptyArticleProgress(): ArticleProgress
+export function isArticleProgress(value: unknown): value is ArticleProgress
+export function mergeArticleProgress(left?: ArticleProgress, right?: ArticleProgress): ArticleProgress
+export function articleReviewState(progress: ArticleProgress, key: string): { due: number; streak: number; attempts: number }
+export function stampArticleAttempt(progress: ArticleProgress, attempt: ArticleAttempt): ArticleAttempt
