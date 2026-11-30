@@ -49,3 +49,14 @@ test('custom frequency and duration apply to the next pause', () => {
   assert.equal(state.until, 31000)
   assert.equal(state.activity, 'production')
 })
+
+test('article answers defer the shared pause until feedback is dismissed and retain their resume activity',()=>{
+ let state=defaultPauseState()
+ for(const id of ['noun-a','noun-b','noun-c'])state=recordPauseWord(state,id,1000,true,'articles')
+ assert.equal(state.until,null)
+ assert.equal(state.pending,true)
+ assert.equal(isPauseState(state),true)
+ const restored=restorePause(JSON.parse(JSON.stringify(state)),2000)
+ assert.equal(restored.activity,'articles')
+ assert.equal(restored.until,62000)
+})

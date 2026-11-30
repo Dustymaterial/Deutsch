@@ -1,3 +1,5 @@
+import { ARTICLE_STORAGE_KEY, emptyArticleProgress, isArticleProgress, type ArticleAttempt, type ArticleProgress } from './articleProgress.mjs'
+import { readArticleProgress, storeArticleProgress, storeArticleAttempt } from './articleStorage'
 import { useOfflineVoice } from './offlineVoiceContext'
 import { commitDeckChanges, mergeStoredAccountDeck, replaceStoredDeck, DeckConflictError, DeckLimitError } from './deckStorage'
 import { NounPlural } from './NounPlural'
@@ -74,6 +76,7 @@ import { leaveChatHistory } from './chatHistoryNavigation'
 import { cardFromStarterEntry, createSeedDeck, loadStarterPack, makeCard, type LoadedDeck, type StarterEntry, type StarterPack } from './starterDeck'
 import './App.css'
 
+const ArticlesWorkspace = lazy(() => import('./ArticlesWorkspace'))
 const CompanionPanel = lazy(() => import('./CompanionPanel').then((module) => ({ default: module.CompanionPanel })))
 let panelHistorySequence = 0
 
@@ -229,7 +232,7 @@ const isAccountProgress = (value: unknown): value is AccountProgress =>
       Array.isArray(value.cards) &&
       value.cards.every(isDeckCard) &&
       'studyPlan' in value &&
-      isStudyPlan(value.studyPlan),
+      isStudyPlan(value.studyPlan) && (!('articlePractice' in value) || isArticleProgress(value.articlePractice)),
   )
 
 type CloudProgress = AccountProgress & {
@@ -273,7 +276,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
       {introduction && <h1>Welcome to Deutsch Deck</h1>}
       <section>
         <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course.</p>
+        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles provides separate practice in noun gender and Nominativ/Akkusativ forms.</p>
       </section>
       <section>
         <h2>Learning with others</h2>
@@ -1225,6 +1228,9 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   const restoreIntroductionFocus = useRef(false)
   const [cards, setCards] = useState<Card[]>(loaded.cards)
   const [studyPlan, setStudyPlan] = useState(loadedStudyPlan.plan)
+  const [loadedArticles] = useState(() => { try { return { value: readArticleProgress(), warning: null } } catch (error) { return { value: emptyArticleProgress(), warning: error instanceof Error ? error.message : 'Article progress could not be read.' } } })
+  const [articlePractice, setArticlePractice] = useState(loadedArticles.value)
+
   const [canSave, setCanSave] = useState(loaded.canSave)
   const [storageWarning, setStorageWarning] = useState(loaded.warning)
   const [studyPlanWarning, setStudyPlanWarning] = useState(loadedStudyPlan.warning)
@@ -1247,7 +1253,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   const accountIdentity = useRef<string | null>(null)
   const cacheIdentityQueue = useRef<Promise<void>>(Promise.resolve())
   const deckWritePending = useRef(false)
-  const localProgressRef = useRef({ cards, studyPlan, canSave, studyPlanWarning })
+  const localProgressRef = useRef({ cards, studyPlan, canSave, studyPlanWarning, articlePractice })
   const [revealed, setRevealed] = useState(false)
   const [now, setNow] = useState(INITIAL_NOW)
   const [sessionIds, setSessionIds] = useState(() =>
@@ -1335,14 +1341,28 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       showToast('The introduction could not be saved and may appear again on your next visit.', 'error')
     }
   }
+  const [articlesOpen, setArticlesOpen] = useState(loadedPause.resumeActivity === 'articles')
+  const articlesHistoryEntry = useRef<string | null>(null)
   const [struggledWith, setStruggledWith] = useState<RecallField[]>([])
   const [studyMode, setStudyMode] = useState<ReviewMode>(
-    loadedPause.resumeActivity && loadedPause.resumeActivity !== 'learn' ? loadedPause.resumeActivity : 'recall',
+    loadedPause.resumeActivity && loadedPause.resumeActivity !== 'learn' && loadedPause.resumeActivity !== 'articles' ? loadedPause.resumeActivity : 'recall',
   )
   const [learnOpen, setLearnOpen] = useState(
     () => loadedPause.resumeActivity ? loadedPause.resumeActivity === 'learn'
       : getInitialStudyMode(loaded.cards, new Date(INITIAL_NOW)) === 'learn',
   )
+  const closeArticles = useCallback(() => {
+    setArticlesOpen(false)
+    const token = articlesHistoryEntry.current
+    articlesHistoryEntry.current = null
+    if (token && window.history.state?.__deutschArticles === token) window.history.back()
+    changePause(state => { const next = startPendingPause(state, Date.now()); return next.until !== null ? { ...next, activity: learnOpen ? 'learn' : studyMode } : next })
+  }, [changePause, learnOpen, studyMode])
+  useEffect(() => {
+    const update = (event: StorageEvent) => { if (event.key === ARTICLE_STORAGE_KEY) { try { setArticlePractice(readArticleProgress()) } catch { showToast('Article progress changed but could not be read. Existing data was preserved.', 'error') } } }
+    window.addEventListener('storage', update)
+    return () => window.removeEventListener('storage', update)
+  }, [showToast])
   const [learnSettingsOpen, setLearnSettingsOpen] = useState(false)
   const [studyTag, setStudyTag] = useState('')
   const [choiceFeedback, setChoiceFeedback] = useState<ChoiceFeedback | null>(null)
@@ -1356,6 +1376,35 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   const deckMenu = useRef<HTMLDetailsElement>(null)
   const [deckMenuOpen, setDeckMenuOpen] = useState(false)
   const panelHistoryEntry = useRef<string | null>(null)
+  const openArticles = () => {
+    if (deckMenu.current?.open && panelHistoryEntry.current === window.history.state?.__deutschPanel) {
+      const state = { ...window.history.state, __deutschArticles: crypto.randomUUID() }
+      delete state.__deutschPanel
+      panelHistoryEntry.current = null
+      articlesHistoryEntry.current = state.__deutschArticles
+      window.history.replaceState(state, '', window.location.href)
+    }
+    if (deckMenu.current) deckMenu.current.open = false
+    setDeckMenuOpen(false)
+    setArticlesOpen(true)
+  }
+  useEffect(() => {
+    if (articlesOpen && !articlesHistoryEntry.current) {
+      const token = crypto.randomUUID()
+      articlesHistoryEntry.current = token
+      window.history.pushState({ ...window.history.state, __deutschArticles: token }, '', window.location.href)
+    }
+  }, [articlesOpen])
+  useEffect(() => {
+    const back = (event: PopStateEvent) => {
+      if (articlesHistoryEntry.current && event.state?.__deutschArticles !== articlesHistoryEntry.current) {
+        articlesHistoryEntry.current = null
+        closeArticles()
+      }
+    }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [closeArticles])
   const studyModeHistory = useRef<{
     active: string | null
     base: { learn: boolean; mode: ReviewMode }
@@ -1547,8 +1596,8 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   }
 
   useEffect(() => {
-    localProgressRef.current = { cards, studyPlan, canSave, studyPlanWarning }
-  }, [cards, studyPlan, canSave, studyPlanWarning])
+    localProgressRef.current = { cards, studyPlan, canSave, studyPlanWarning, articlePractice }
+  }, [cards, studyPlan, canSave, studyPlanWarning, articlePractice])
 
   useEffect(() => {
     if (!accountEmail) return
@@ -1591,7 +1640,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
         ? true
         : !Number.isFinite(localPlanDate) && !remote.studyPlanUpdatedAt && hasSavedLocalPlan
       const merged = mergeAccountProgress(
-        { cards: local.cards, studyPlan: local.studyPlan },
+        { cards: local.cards, studyPlan: local.studyPlan, articlePractice: readArticleProgress() },
         remote,
         preferLocalPlan,
       )
@@ -1605,6 +1654,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       setStudyPlanWarning(null)
       try {
         setCards(await mergeStoredAccountDeck(localProgressRef.current.cards, merged.cards, undefined, () => active && accountIdentity.current === accountEmail))
+        setArticlePractice(await storeArticleProgress(merged.articlePractice ?? emptyArticleProgress(), () => active && accountIdentity.current === accountEmail))
         localStorage.setItem(STUDY_PLAN_STORAGE_KEY, JSON.stringify(merged.studyPlan))
         localStorage.setItem(LOCAL_STUDY_PLAN_UPDATED_AT_KEY, mergedPlanUpdatedAt)
         localStorage.setItem(LOCAL_PROGRESS_UPDATED_AT_KEY, nowIso())
@@ -1652,6 +1702,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
           body: JSON.stringify({
             cards,
             studyPlan,
+            articlePractice,
             studyPlanUpdatedAt,
             expectedRevision: accountRevision.current,
           }),
@@ -1680,7 +1731,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
             ? localPlanDate > Date.parse(remotePlanUpdatedAt)
             : false
           const merged = mergeAccountProgress(
-            { cards, studyPlan },
+            { cards, studyPlan, articlePractice: readArticleProgress() },
             remote,
             preferLocalPlan,
           )
@@ -1691,6 +1742,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
           accountRevision.current = latestBody.revision
           try {
             setCards(await mergeStoredAccountDeck(localProgressRef.current.cards, merged.cards, undefined, () => !controller.signal.aborted && accountIdentity.current === accountEmail))
+            setArticlePractice(await storeArticleProgress(merged.articlePractice ?? emptyArticleProgress(), () => !controller.signal.aborted && accountIdentity.current === accountEmail))
             localStorage.setItem(STUDY_PLAN_STORAGE_KEY, JSON.stringify(merged.studyPlan))
             localStorage.setItem(LOCAL_STUDY_PLAN_UPDATED_AT_KEY, mergedPlanUpdatedAt)
             localStorage.setItem(LOCAL_PROGRESS_UPDATED_AT_KEY, nowIso())
@@ -1718,7 +1770,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [accountEmail, accountSyncReady, canSave, cards, studyPlan, studyPlanWarning])
+  }, [accountEmail, accountSyncReady, canSave, cards, studyPlan, studyPlanWarning, articlePractice])
 
   const queue = useMemo(() => {
     const sessionSet = new Set(sessionIds)
@@ -2064,11 +2116,15 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   }
 
   const handleExportDeck = () => {
+    let articleData: { articlePractice?: ArticleProgress; articlePracticeRecovery?: string } = {}
+    try { articleData = { articlePractice: readArticleProgress() } }
+    catch { try { articleData = { articlePracticeRecovery: localStorage.getItem(ARTICLE_STORAGE_KEY) ?? '' } } catch { articleData = { articlePractice } } }
     const backup = {
       format: 'deutsch-daily-deck',
       version: DECK_FILE_VERSION,
       exportedAt: new Date(nowIso()).toISOString(),
       cards,
+      ...articleData,
     }
     const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(file)
@@ -2080,7 +2136,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     showToast('Backup download started.')
   }
 
-  const mergeImportedCards = async (incoming: Card[], kind: 'backup' | 'vocabulary') => {
+  const mergeImportedCards = async (incoming: Card[], kind: 'backup' | 'vocabulary', articleHistory?: ArticleProgress) => {
     const knownIds = new Set(cards.map((card) => card.id))
     const knownContent = new Set(cards.map(cardContentKey))
     const additions = incoming.filter((card) => {
@@ -2096,6 +2152,10 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       return restored ? { ...card, activity: mergeWordActivity(card, restored) } : card
     }), ...additions]
     if (!await saveDeck(merged)) return
+    if (articleHistory) {
+      try { setArticlePractice(await storeArticleProgress(articleHistory)) }
+      catch (failure) { showToast(`Vocabulary imported, but article progress could not be saved: ${failure instanceof Error ? failure.message : 'Try again.'}`, 'error'); return }
+    }
     const itemLabel = kind === 'vocabulary'
       ? additions.length === 1 ? 'new word' : 'new words'
       : additions.length === 1 ? 'card' : 'cards'
@@ -2125,9 +2185,9 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     if (!file) return
 
     try {
-      const { cards: incoming, kind } = parseDeckFile(await file.text(), file.name)
+      const { cards: incoming, kind, articlePractice: articleHistory } = parseDeckFile(await file.text(), file.name)
 
-      await mergeImportedCards(incoming, kind)
+      await mergeImportedCards(incoming, kind, articleHistory)
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Could not read that deck file.', 'error')
     }
@@ -2589,6 +2649,17 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <p>{dueFirstReviewCount ? `${dueFirstReviewCount} ${dueFirstReviewCount === 1 ? 'word is' : 'words are'} ready to review.` : `${nextFirstReviewCount} ${nextFirstReviewCount === 1 ? 'word is' : 'words are'} coming up for review.`}</p>
   </details>
 
+  const articleWorkspace = <Suspense fallback={<p role="status">Opening Articles…</p>}><ArticlesWorkspace
+    cards={scopedCards} progress={articlePractice} onClose={closeArticles}
+    onSave={async (attempt: ArticleAttempt) => {
+      const identity = accountIdentity.current
+      const committed = await storeArticleAttempt(attempt, () => accountIdentity.current === identity)
+      setArticlePractice(committed)
+      try { localStorage.setItem(LOCAL_PROGRESS_UPDATED_AT_KEY, nowIso()) } catch { /* The attempt itself is already durable. */ }
+    }}
+    onAnswered={(id) => recordCompletedWord(id, 'articles', true)}
+    onContinue={() => changePause((state) => startPendingPause(state, Date.now()))}
+  /></Suspense>
   const appContent = !activeCard && !learnOpen ? (
       <main className="app-shell empty-state-shell">
         <header className="app-header">
@@ -2615,6 +2686,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
                   {accountUser ? 'Account settings' : 'Account'}
                 </button>
                 <button type="button" onClick={handleExportDeck}>Download backup</button>
+                <button type="button" onClick={openArticles}>Articles</button>
                 <button type="button" onClick={openSessionSettings}>Tune session</button>
                 <button type="button" onClick={openStudyPlan}>Adjust goal and pace</button>
                 <button type="button" onClick={openActivity}>Your activity</button>
@@ -2646,15 +2718,15 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
           />
         </header>
         {groupInvitation && !accountUser?.emailVerified && <div className="storage-warning" role="status">Sign in and verify your email to open your group invitation. <button type="button" className="quiet-button" onClick={openAccountMenu}>Account</button></div>}
-        {(storageWarning || savingError || studyPlanWarning || loadedPause.warning) && (
+        {(storageWarning || savingError || studyPlanWarning || loadedPause.warning || loadedArticles.warning) && (
           <div className="storage-warning" role="status">
-            <p>{storageWarning ?? savingError ?? studyPlanWarning ?? loadedPause.warning}</p>
+            <p>{storageWarning ?? savingError ?? studyPlanWarning ?? loadedPause.warning ?? loadedArticles.warning}</p>
             {storageWarning && (
               <button type="button" onClick={() => void requestStartWithStarterPack()}>Use the starter vocabulary pack</button>
             )}
           </div>
         )}
-        {companionWorkspaceOpen ? companionWorkspace : showIntroduction ? (
+        {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : showIntroduction ? (
           <div className="about-introduction">
             <AboutContent introduction onDone={finishIntroduction} />
             {introduction.warning && <p role="status">{introduction.warning}</p>}
@@ -2768,6 +2840,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
                 {accountUser ? 'Account settings' : 'Account'}
               </button>
               <button type="button" onClick={handleExportDeck}>Download backup</button>
+              <button type="button" onClick={openArticles}>Articles</button>
               <button type="button" onClick={openSessionSettings}>Tune session</button>
               <button type="button" onClick={openStudyPlan}>Adjust goal and pace</button>
               <button type="button" onClick={openActivity}>Your activity</button>
@@ -2800,16 +2873,16 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       </header>
       {groupInvitation && !accountUser?.emailVerified && <div className="storage-warning" role="status">Sign in and verify your email to open your group invitation. <button type="button" className="quiet-button" onClick={openAccountMenu}>Account</button></div>}
 
-      {(storageWarning || savingError || studyPlanWarning || loadedPause.warning) && (
+      {(storageWarning || savingError || studyPlanWarning || loadedPause.warning || loadedArticles.warning) && (
         <div className="storage-warning" role="status">
-          <p>{storageWarning ?? savingError ?? studyPlanWarning ?? loadedPause.warning}</p>
+          <p>{storageWarning ?? savingError ?? studyPlanWarning ?? loadedPause.warning ?? loadedArticles.warning}</p>
           {storageWarning && (
             <button type="button" onClick={() => void requestStartWithStarterPack()}>Use the starter vocabulary pack</button>
           )}
         </div>
       )}
 
-      {companionWorkspaceOpen ? companionWorkspace : showIntroduction ? (
+      {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : showIntroduction ? (
         <div className="about-introduction">
           <AboutContent introduction onDone={finishIntroduction} />
           {introduction.warning && <p role="status">{introduction.warning}</p>}
@@ -3149,7 +3222,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <WordLookupProvider cards={cards} onAdd={addDictionaryWord} onAddStarter={addStarterWord} onSavePlural={saveNounPlural}>
       <div inert={pauseVisible || undefined} aria-hidden={pauseVisible || undefined}>
       {appContent}
-      {accountUser && !companionWorkspaceOpen && !showIntroduction && !pauseVisible && (
+      {accountUser && !companionWorkspaceOpen && !articlesOpen && !showIntroduction && !pauseVisible && (
         <button className="companion-launcher" type="button" onClick={openCompanionWorkspace} aria-label={unreadMessages > 0 ? `Open companion community, ${unreadMessages > 99 ? 'more than 99' : unreadMessages} unread ${unreadMessages === 1 ? 'message' : 'messages'}` : 'Open companion community'} title="Open companion community">
           <MessagesSquare size={22} strokeWidth={1.8} aria-hidden="true" />
           {unreadMessages > 0 && <span className="companion-launcher-badge" aria-hidden="true">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
