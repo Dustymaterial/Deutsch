@@ -8,6 +8,7 @@ export function ArticleContrast({ contrast }: { contrast: Contrast }) {
   return <div className="articles-contrast">
     <div><span>Nominativ</span><p lang="de"><Highlight sentence={contrast.nominative} target={contrast.nominativeTarget}/></p></div>
     <div><span>Akkusativ</span><p lang="de"><Highlight sentence={contrast.accusative} target={contrast.accusativeTarget}/></p></div>
+    {contrast.dative && contrast.dativeTarget && <div><span>Dativ</span><p lang="de"><Highlight sentence={contrast.dative} target={contrast.dativeTarget}/></p></div>}
     <p>{contrast.explanation}</p>
   </div>
 }

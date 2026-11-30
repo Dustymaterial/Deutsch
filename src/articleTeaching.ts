@@ -1,3 +1,4 @@
+import { articleForm, possessiveOwners } from './articleForms.ts'
 import { genderName, type ArticleTask } from './articleCurriculum.ts'
 import type { ArticleHelp, ArticleSkill } from './articleProgress.mjs'
 
@@ -7,8 +8,10 @@ export function articleHints(task: ArticleTask): ArticleHint[] {
   if (task.roleHint) hints.push({ id: 'role', text: task.roleHint })
   if (task.gender && (task.skill === 'gender' || task.skill === 'form')) hints.push({ id: 'gender', text: `${task.word} is ${genderName(task.gender)}.` })
   if (task.skill === 'form' && task.grammaticalCase) hints.push({ id: 'case', text: `${task.word} takes ${task.grammaticalCase} here.` })
-  if (task.skill === 'case') hints.push({ id: 'case', text: 'The subject uses Nominativ. A direct object of sehen or lesen uses Akkusativ. A phrase identifying the subject after sein uses Nominativ.' })
+  if (task.skill === 'case') hints.push({ id: 'case', text: caseChoices(task).includes('Dativ') ? 'The subject uses Nominativ. Sehen takes an Akkusativ object; helfen and danken take Dativ. Word order alone does not determine case.' : 'The subject uses Nominativ. A direct object of sehen or lesen uses Akkusativ. A phrase identifying the subject after sein uses Nominativ.' })
   if (task.skill === 'reference') hints.push({ id: 'family', text: 'A definite article identifies a known noun. An indefinite article introduces an unidentified one.' })
+  if (task.family === 'negative') hints.push({ id:'family', text:'Kein negates an indefinite noun phrase. Its ending follows the noun.' })
+  if (task.family === 'possessive') hints.push({ id:'family', text:`The stem points to the owner. Its ending follows the gender, number and case of ${task.word}.${task.stem === 'Ihr' ? ' Formal address uses a capital I.' : ''}` })
   hints.push({ id: 'reference' }, { id: 'choices' })
   return hints
 }
@@ -28,16 +31,47 @@ export function articleRepairSteps(task: ArticleTask): ArticleRepairStep[] {
   })
   if (task.skill === 'case' || task.skill === 'form') steps.push({
     skill: 'case', question: `Which case does ${task.word} take here?`, expected: task.grammaticalCase ?? task.expected,
-    choices: ['Nominativ','Akkusativ'], explanation: `${task.roleHint ?? task.explanation} ${task.word} takes ${task.grammaticalCase ?? task.expected}.`,
+    choices: caseChoices(task), explanation: `${task.roleHint ?? task.explanation} ${task.word} takes ${task.grammaticalCase ?? task.expected}.`,
   })
   if (task.skill === 'reference' || (task.skill === 'form' && task.family)) steps.push({
     skill: 'reference', question: task.skill === 'reference' ? 'Which article family fits the context?' : 'Which article family is requested?',
-    expected: task.family ?? task.expected, choices: ['definite','indefinite'],
-    explanation: task.skill === 'reference' ? task.explanation : `This question asks for ${task.family === 'definite' ? 'the definite' : 'an indefinite'} article.`,
+    expected: task.family ?? task.expected, choices: task.family === 'negative' || task.family === 'possessive' ? ['definite','indefinite','negative','possessive'] : ['definite','indefinite'],
+    explanation: task.skill === 'reference' ? task.explanation : `This question asks for ${familyLabel(task)}.`,
   })
-  if (task.skill === 'form') steps.push({skill:'form',question:'Complete the sentence.',expected:task.expected,explanation:task.explanation})
+  if (task.skill === 'form') steps.push({skill:'form',question:task.answerKind === 'phrase' ? 'Complete the noun phrase.' : 'Complete the sentence.',expected:task.expected,explanation:task.explanation})
   return steps
 }
+export function caseChoices(task:ArticleTask) {
+  return task.caseOptions ?? (task.grammaticalCase === 'Dativ' || task.family === 'negative' || task.family === 'possessive'
+    ? ['Nominativ','Akkusativ','Dativ'] : ['Nominativ','Akkusativ'])
+}
+export function familyLabel(task:ArticleTask) {
+  return task.family === 'indefinite' && task.number === 'plural' ? 'an indefinite plural form' : task.family === 'negative' ? 'kein' : task.family === 'possessive'
+    ? `the possessive ${possessiveOwners.find(owner => owner.value === task.stem)?.label ?? task.stem ?? 'mein'}`
+    : task.family === 'definite' ? 'the definite article' : 'an indefinite article'
+}
+export function articleInstruction(task:ArticleTask) {
+  if (task.skill === 'gender') return 'Recall the noun’s article'
+  if (task.skill === 'case') return `Which case does ${task.word} take?`
+  if (task.skill === 'reference') return 'Choose the article family'
+  if (task.answerKind === 'phrase') return `Complete the noun phrase using ${familyLabel(task)}`
+  if (task.number === 'plural' && task.family === 'indefinite') return 'Use an indefinite plural form'
+  return `Use ${familyLabel(task)}`
+}
+export function articleAnswerLabel(task:ArticleTask) {
+  return task.answerKind === 'phrase' ? 'Noun phrase' : task.skill === 'gender' ? 'Article' : task.skill === 'case'
+    ? caseChoices(task).includes('Dativ') ? 'Nominativ, Akkusativ or Dativ' : 'Nominativ or Akkusativ'
+    : task.skill === 'reference' ? 'Definite or indefinite' : 'Article, or - for none'
+}
+export function articleChoiceLabel(choice:string) {
+  return choice === '—' ? 'No article' : choice === 'negative' ? 'kein' : choice === 'possessive' ? 'Possessive' : choice
+}
 export function articleChoices(task: ArticleTask) {
-  return task.skill==='gender'?['der','die','das']:task.skill==='case'?['Nominativ','Akkusativ']:task.skill==='reference'?['definite','indefinite']:['der','die','das','den','ein','eine','einen','—']
+  if (task.answerOptions) return task.answerOptions
+  if (task.skill === 'gender') return ['der','die','das']
+  if (task.skill === 'case') return caseChoices(task)
+  if (task.skill === 'reference') return ['definite','indefinite']
+  return [...new Set((['Nominativ','Akkusativ','Dativ'] as const).flatMap(grammaticalCase =>
+    (['der','die','das'] as const).map(article => articleForm(article,grammaticalCase,task.family ?? 'definite',false,task.stem))
+    .concat(articleForm('das',grammaticalCase,task.family ?? 'definite',true,task.stem))))]
 }

@@ -322,6 +322,9 @@ try {
   assert.equal(guidedProgress.articlePractice.attempts.find(a=>a.id===articleMiss.id).nextDueAt,articleMiss.nextDueAt)
   assert.equal(await putAliases({...aliasPayload,expectedRevision:6}),200)
   assert.equal((await request('/api/progress',null,learner.cookie)).body.progress.articlePractice.attempts.length,3)
+  const possessiveAttempt={...articleAttempt,id:'article-formal',key:'form:v3:possessive:Ihr:kind:singular:Dativ:0',nounId:'article-kind',at:'2026-01-01T12:02:00.000Z',response:'Ihrem',skill:'form'}
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:7,articlePractice:{version:1,attempts:[possessiveAttempt]}}),200)
+  assert.deepEqual((await request('/api/progress',null,learner.cookie)).body.progress.articlePractice.attempts.find(a=>a.id===possessiveAttempt.id),possessiveAttempt,'new article keys and formal capitalization survive API sync')
   const savedAliases=(await request('/api/progress',null,learner.cookie)).body.progress.cards[0]
   assert.equal(savedAliases.pluralUpdatedAt,aliasCard.pluralUpdatedAt)
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)

@@ -1,17 +1,20 @@
+import { articleForm, type ArticleCase, type ArticleFamily, type NounArticle, type PossessiveStem } from './articleForms.ts'
+export { articleForm } from './articleForms.ts'
+export type { NounArticle } from './articleForms.ts'
+import { dativeCaseTasks, dativeNouns, extendedArticleTasks } from './articleExtensions.ts'
 import type { Card } from './deckImport'
 import { getNounFormInfo } from './nounForms.ts'
 import { articleNouns, type ArticleNoun } from './articleExamples.ts'
 import { articleReviewState, type ArticleProgress, type ArticleSkill } from './articleProgress.mjs'
-export type ArticleTrack = ArticleSkill | 'mixed' | 'contrast'
-export type NounArticle = 'der' | 'die' | 'das'
+export type ArticleTrack = ArticleSkill | 'mixed' | 'contrast' | 'dative' | 'negative' | 'possessive'
 export type ArticleTask = {
   key: string; nounId: string; skill: ArticleSkill; word: string; prompt: string; expected: string
   explanation: string; sentence?: string; translation?: string; gender?: NounArticle; meaning?: string
-  family?: 'definite' | 'indefinite'; grammaticalCase?: 'Nominativ' | 'Akkusativ'; plural?: string; card?: Card
+  family?: ArticleFamily; grammaticalCase?: ArticleCase; stem?: PossessiveStem; accepted?: string[]; caseSensitive?: boolean; answerKind?: 'article' | 'phrase'; answerOptions?: string[]; basePhrase?: string; caseOptions?: ArticleCase[]; plural?: string; card?: Card
   roleHint?: string; variant?: number; number?: 'singular' | 'plural'; contrast?: ArticleContrast
 }
 export type ArticleContrast = {
-  nominative: string; accusative: string; nominativeTarget: string; accusativeTarget: string; explanation: string
+  nominative: string; accusative: string; nominativeTarget: string; accusativeTarget: string; explanation: string; dative?: string; dativeTarget?: string
 }
 const nouns = articleNouns
 // Only the original six nouns are optional additions to personal gender recall.
@@ -30,11 +33,6 @@ const contrastFor = (noun: ArticleNoun, family: 'definite' | 'indefinite'): Arti
   }
 }
 export const genderName = (article: NounArticle) => ({ der:'masculine', die:'feminine', das:'neuter' })[article]
-export function articleForm(article: NounArticle, grammaticalCase: 'Nominativ'|'Akkusativ', family: 'definite'|'indefinite', plural = false) {
-  if (plural) return family === 'definite' ? 'die' : '—'
-  if (family === 'definite') return grammaticalCase === 'Akkusativ' && article === 'der' ? 'den' : article
-  return article === 'die' ? 'eine' : article === 'der' && grammaticalCase === 'Akkusativ' ? 'einen' : 'ein'
-}
 export function genderTasks(cards: Card[], beginner: boolean): ArticleTask[] {
   const tasks: ArticleTask[] = []
   const known = new Set<string>()
@@ -121,14 +119,17 @@ export const referenceTasks: ArticleTask[] = [
   {word:'Apfel',prompt:'You mention an apple for the first time, without identifying a particular one. Which article family fits?',expected:'indefinite',sentence:'Ich esse einen Apfel.',explanation:'Einen introduces an unidentified apple.'},
   {word:'Zeitung',prompt:'A newspaper was just introduced. Now refer to that same newspaper. Which article family fits?',expected:'definite',sentence:'Ich lese die Zeitung.',explanation:'Die refers back to the newspaper already introduced.'},
 ].map((task,i)=>({...task,key:`reference:v1:${i}`,nounId:`article-${nouns.find(noun => noun.word === task.word)?.id ?? task.word}`,skill:'reference'}))
-export function articlePool(cards:Card[], beginner:boolean, track:ArticleTrack) {
+export function articlePool(cards:Card[], beginner:boolean, track:ArticleTrack, stem:PossessiveStem='mein') {
   const personal = genderTasks(cards,beginner)
-  const nounIds = new Map(nouns.map(noun => [
+  const nounIds = new Map([...nouns,...dativeNouns].map(noun => [
     `article-${noun.id}`,
     personal.find(task => task.word === noun.word && task.gender === noun.article)?.nounId ?? `article-${noun.id}`,
   ]))
-  const sentenceTasks = [...caseTasks,...formTasks,...referenceTasks].map(task => ({...task,nounId:nounIds.get(task.nounId) ?? task.nounId}))
+  const extended = track==='dative' ? [...extendedArticleTasks('definite',stem,['Dativ']),...extendedArticleTasks('indefinite',stem,['Dativ']),...dativeCaseTasks]
+    : track==='negative'||track==='possessive' ? extendedArticleTasks(track,stem) : []
+  const sentenceTasks = (extended.length?extended:[...caseTasks,...formTasks,...referenceTasks]).map(task => ({...task,nounId:nounIds.get(task.nounId) ?? task.nounId}))
   const pool=[...personal,...sentenceTasks]
+  if (track==='dative'||track==='negative'||track==='possessive') return sentenceTasks
   if (track==='contrast') return pool.filter(task=>task.skill==='form'&&task.variant===1)
   return track==='mixed'?pool:pool.filter(task=>task.skill===track)
 }
@@ -155,7 +156,14 @@ export function makeArticleSession(pool:ArticleTask[], progress:ArticleProgress,
   }
   return session
 }
+const normalizeArticleResponse = (task:ArticleTask,value:string) => {
+  const text=value.normalize('NFC').trim().replace(/\s+/g,' ').replace(/[.!?]$/,'')
+  return task.caseSensitive?text:text.toLocaleLowerCase('de-DE')
+}
 export function correctArticleAnswer(task:ArticleTask, response:string) {
-  const normalize=(value:string)=>value.normalize('NFC').trim().toLocaleLowerCase('de-DE').replace(/[.!?]$/,'')
-  return task.expected==='—' ? ['—','–','-','none','no article'].includes(normalize(response)) : normalize(response)===normalize(task.expected)
+  const normalize=(value:string)=>normalizeArticleResponse(task,value)
+  return task.expected==='—' ? ['—','–','-','none','no article'].includes(normalize(response)) : [task.expected,...(task.accepted ?? [])].some(expected=>normalize(response)===normalize(expected))
+}
+export function articleAnswerUsesVariant(task:ArticleTask,response:string) {
+  return Boolean(task.accepted?.some(variant=>normalizeArticleResponse(task,variant)===normalizeArticleResponse(task,response)))
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { correctArticleAnswer, type ArticleTask } from './articleCurriculum'
-import { articleRepairSteps } from './articleTeaching'
+import { articleAnswerUsesVariant, correctArticleAnswer, type ArticleTask } from './articleCurriculum'
+import { articleAnswerLabel, articleChoiceLabel, articleRepairSteps } from './articleTeaching'
 import type { ArticleAttempt, ArticleCheck, ArticleHelp } from './articleProgress.mjs'
 
 export function ArticleRepair({ task, source, onSave, onComplete, onCancel, onBusyChange }: {
@@ -26,11 +26,11 @@ export function ArticleRepair({ task, source, onSave, onComplete, onCancel, onBu
 
   const check = (value: string) => {
     if (!step || !value.trim() || result?.correct || saving.current) return
-    const correct = correctArticleAnswer({ ...task, expected: step.expected }, value)
+    const correct = correctArticleAnswer({ ...task, expected: step.expected, accepted:step.skill === 'form' ? task.accepted : undefined, caseSensitive:step.skill === 'form' ? task.caseSensitive : false }, value)
     setResponse(value)
     setChecks(previous => previous.some(item => item.skill === step.skill)
       ? previous : [...previous, { skill: step.skill, response: value.trim(), correct }])
-    setResult({ correct, text: correct ? step.explanation : `Take another look. ${step.explanation}` })
+    setResult({ correct, text: correct ? `${step.explanation}${step.skill === 'form' && articleAnswerUsesVariant(task,value) ? ' Your form is also correct.' : ''}` : `Take another look. ${step.explanation}` })
   }
   const next = async () => {
     if (!result?.correct || saving.current) return
@@ -64,9 +64,9 @@ export function ArticleRepair({ task, source, onSave, onComplete, onCancel, onBu
     <p className="articles-repair-step">Guided correction · {position + 1}/{steps.length}</p>
     <h3 ref={heading} tabIndex={-1}>{step.question}</h3>
     {step.choices ? <div className="articles-choices" role="group" aria-label={step.question}>
-      {step.choices.map(choice => <button type="button" key={choice} disabled={busy || result?.correct} onClick={() => check(choice)}>{choice}</button>)}
+      {step.choices.map(choice => <button type="button" key={choice} disabled={busy || result?.correct} onClick={() => check(choice)}>{articleChoiceLabel(choice)}</button>)}
     </div> : <form onSubmit={event => { event.preventDefault(); check(response) }}>
-      <label className="articles-input-label" htmlFor="article-repair-answer">Article, or - for none</label>
+      <label className="articles-input-label" htmlFor="article-repair-answer">{articleAnswerLabel(task)}</label>
       <input id="article-repair-answer" value={response} onChange={event => setResponse(event.target.value)}
         maxLength={60} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="none" disabled={busy || result?.correct}/>
       {!result?.correct && <button className="primary-button" type="submit" disabled={!response.trim()}>Check answer</button>}
