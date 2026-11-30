@@ -36,3 +36,20 @@ test('individual answers stamp due dates inside the lock and preserve saved IDs 
  await assert.rejects(storeArticleAttempt({...item('new-stamped'),response:'die'}),/different answer/)
  assert.equal(data.get(ARTICLE_STORAGE_KEY),before)
 })
+
+test('guided corrections remain retryable after quota failure and never change the original schedule',async()=>{
+ const original={...item('miss-for-repair'),skill:'form',correct:false,assisted:true,help:['role']}
+ const saved=await storeArticleAttempt(original)
+ const originalDue=saved.attempts.find(a=>a.id===original.id).nextDueAt
+ const repair={...item('saved-repair'),skill:'form',correct:true,assisted:true,response:'den',kind:'repair',sourceAttemptId:original.id,checks:[{skill:'form',response:'den',correct:true}],help:['role','choices']}
+ const before=data.get(ARTICLE_STORAGE_KEY);full=true
+ await assert.rejects(storeArticleAttempt(repair),/Quota/)
+ assert.equal(data.get(ARTICLE_STORAGE_KEY),before);full=false
+ await storeArticleAttempt(repair)
+ await storeArticleAttempt(repair)
+ const progress=readArticleProgress()
+ assert.equal(progress.attempts.filter(a=>a.kind==='repair'&&a.sourceAttemptId===original.id).length,1)
+ assert.equal(progress.attempts.find(a=>a.id===original.id).nextDueAt,originalDue)
+ assert.equal(progress.attempts.find(a=>a.id===repair.id).nextDueAt,undefined)
+ await assert.rejects(storeArticleAttempt({...repair,id:'orphan-repair',sourceAttemptId:'missing'}),/original incorrect attempt/)
+})

@@ -1,22 +1,34 @@
 import type { Card } from './deckImport'
 import { getNounFormInfo } from './nounForms.ts'
+import { articleNouns, type ArticleNoun } from './articleExamples.ts'
 import { articleReviewState, type ArticleProgress, type ArticleSkill } from './articleProgress.mjs'
-export type ArticleTrack = ArticleSkill | 'mixed'
+export type ArticleTrack = ArticleSkill | 'mixed' | 'contrast'
 export type NounArticle = 'der' | 'die' | 'das'
 export type ArticleTask = {
   key: string; nounId: string; skill: ArticleSkill; word: string; prompt: string; expected: string
   explanation: string; sentence?: string; translation?: string; gender?: NounArticle; meaning?: string
   family?: 'definite' | 'indefinite'; grammaticalCase?: 'Nominativ' | 'Akkusativ'; plural?: string; card?: Card
+  roleHint?: string; variant?: number; number?: 'singular' | 'plural'; contrast?: ArticleContrast
 }
-// Original instructional examples, with explicit target forms. No arbitrary noun substitution.
-const nouns = [
-  { id:'hund', word:'Hund', article:'der', meaning:'dog', plural:'die Hunde', nom:'___ Hund schläft.', acc:'Ich sehe ___ Hund.', nomEn:'The dog is sleeping.', accEn:'I see the dog.' },
-  { id:'schluessel', word:'Schlüssel', article:'der', meaning:'key', plural:'die Schlüssel', nom:'___ Schlüssel liegt hier.', acc:'Ich brauche ___ Schlüssel.', nomEn:'The key is lying here.', accEn:'I need the key.' },
-  { id:'tasche', word:'Tasche', article:'die', meaning:'bag', plural:'die Taschen', nom:'___ Tasche ist schwer.', acc:'Ich trage ___ Tasche.', nomEn:'The bag is heavy.', accEn:'I am carrying the bag.' },
-  { id:'frau', word:'Frau', article:'die', meaning:'woman', plural:'die Frauen', nom:'___ Frau liest.', acc:'Ich sehe ___ Frau.', nomEn:'The woman is reading.', accEn:'I see the woman.' },
-  { id:'buch', word:'Buch', article:'das', meaning:'book', plural:'die Bücher', nom:'___ Buch liegt hier.', acc:'Ich lese ___ Buch.', nomEn:'The book is lying here.', accEn:'I am reading the book.' },
-  { id:'kind', word:'Kind', article:'das', meaning:'child', plural:'die Kinder', nom:'___ Kind spielt.', acc:'Ich sehe ___ Kind.', nomEn:'The child is playing.', accEn:'I see the child.' },
-] as const
+export type ArticleContrast = {
+  nominative: string; accusative: string; nominativeTarget: string; accusativeTarget: string; explanation: string
+}
+const nouns = articleNouns
+// Only the original six nouns are optional additions to personal gender recall.
+const beginnerNouns = articleNouns.slice(0, 6)
+const fill = (template: string, article: string) => {
+  const sentence = template.replace('___', article === '—' ? '' : article).replace(/\s{2,}/g, ' ').trim()
+  return sentence.charAt(0).toLocaleUpperCase('de-DE') + sentence.slice(1)
+}
+const contrastFor = (noun: ArticleNoun, family: 'definite' | 'indefinite'): ArticleContrast => {
+  const nom = articleForm(noun.article, 'Nominativ', family)
+  const acc = articleForm(noun.article, 'Akkusativ', family)
+  return {
+    nominative: fill(noun.nominative[0].de, nom), accusative: fill(noun.accusative[0].de, acc),
+    nominativeTarget: `${nom} ${noun.word}`, accusativeTarget: `${acc} ${noun.word}`,
+    explanation: nom === acc ? `The role changes, but ${nom} stays the same for this noun.` : `The subject uses ${nom}; the accusative object uses ${acc}.`,
+  }
+}
 export const genderName = (article: NounArticle) => ({ der:'masculine', die:'feminine', das:'neuter' })[article]
 export function articleForm(article: NounArticle, grammaticalCase: 'Nominativ'|'Akkusativ', family: 'definite'|'indefinite', plural = false) {
   if (plural) return family === 'definite' ? 'die' : '—'
@@ -37,10 +49,10 @@ export function genderTasks(cards: Card[], beginner: boolean): ArticleTask[] {
     tasks.push({key:`gender:v1:${JSON.stringify([card.id,word,article])}`,nounId:card.id,skill:'gender',word,prompt:`___ ${word}`,expected:article,gender:article,meaning:card.meaning,plural:card.plural,card,
       explanation:`${article} ${word} is ${genderName(article)}. Learn the article with the noun.`})
   }
-  if (beginner) for (const noun of nouns) {
+  if (beginner) for (const noun of beginnerNouns) {
     if (known.has(JSON.stringify([noun.word.toLocaleLowerCase('de-DE'),noun.article]))) continue
     tasks.push({key:`gender:beginner:v1:${noun.id}`,nounId:`article-${noun.id}`,skill:'gender',word:noun.word,prompt:`___ ${noun.word}`,expected:noun.article,gender:noun.article,meaning:noun.meaning,plural:noun.plural,
-      sentence:noun.nom.replace('___',noun.article),translation:noun.nomEn,explanation:`${noun.article} ${noun.word} is ${genderName(noun.article)}. Learn the article with the noun.`})
+      sentence:fill(noun.nominative[0].de,noun.article),translation:fill(noun.nominative[0].en,'the'),explanation:`${noun.article} ${noun.word} is ${genderName(noun.article)}. Learn the article with the noun.`})
   }
   return tasks
 }
@@ -51,25 +63,63 @@ export const caseTasks: ArticleTask[] = [
   { word:'Buch', prompt:'Ich lese das Buch.', translation:'I am reading the book.', expected:'Akkusativ', explanation:'Das Buch is the direct object of lesen here.' },
   { word:'Tasche', prompt:'Das ist eine Tasche.', translation:'That is a bag.', expected:'Nominativ', explanation:'Eine Tasche identifies the subject after sein. It is a nominative predicate, not an accusative object.' },
   { word:'Hund', prompt:'Den Hund sieht der Mann.', translation:'The man sees the dog.', expected:'Akkusativ', explanation:'Den Hund is the accusative object even at the beginning. Der Mann is the subject. Word order alone does not determine case.' },
-].map((task,i) => ({...task, key:`case:v1:${i}`,nounId:`article-${nouns.find(noun => noun.word === task.word)?.id ?? task.word}`,skill:'case'}))
-export const formTasks: ArticleTask[] = nouns.flatMap((noun) => (['Nominativ','Akkusativ'] as const).flatMap((grammaticalCase) => (['definite','indefinite'] as const).map((family) => {
-  const expected = articleForm(noun.article,grammaticalCase,family)
-  const prompt = grammaticalCase === 'Nominativ' ? noun.nom : noun.acc
-  const translation = (grammaticalCase === 'Nominativ' ? noun.nomEn : noun.accEn).replace(/\b[Tt]he\b/, family === 'indefinite' ? (grammaticalCase === 'Nominativ' ? 'A' : 'a') : (grammaticalCase === 'Nominativ' ? 'The' : 'the'))
-  return {key:`form:v1:${noun.id}:${grammaticalCase}:${family}`,nounId:`article-${noun.id}`,skill:'form' as const,word:noun.word,prompt,expected,gender:noun.article,meaning:noun.meaning,family,grammaticalCase,sentence:prompt.replace('___',expected),translation,
-    explanation:`${noun.word} is ${genderName(noun.article)}. Here it is ${grammaticalCase}: ${family} article ${expected}. ${noun.article === 'der' ? 'Masculine singular changes from der to den, or ein to einen, in Akkusativ.' : 'This form is the same in Nominativ and Akkusativ.'}`}
-})))
-for (const grammaticalCase of ['Nominativ','Akkusativ'] as const) for (const family of ['definite','indefinite'] as const) {
-  const expected=articleForm('das',grammaticalCase,family,true)
-  const prompt=grammaticalCase==='Nominativ'?'___ Bücher liegen hier.':'Ich lese ___ Bücher.'
-  formTasks.push({key:`form:v1:plural:${grammaticalCase}:${family}`,nounId:'article-buch',skill:'form',word:'Bücher',prompt,expected,family,grammaticalCase,sentence:prompt.replace('___',expected==='—'?'':expected).replace(/\s{2,}/g,' ').trim(),
-    translation:grammaticalCase==='Nominativ'?(family==='definite'?'The books are lying here.':'Books are lying here.'):(family==='definite'?'I am reading the books.':'I am reading books.'),
-    explanation:family==='indefinite'?'Ein has no ordinary plural article. Use no article here.':'The definite plural article is die in both Nominativ and Akkusativ.'})
+].map((task,i) => ({...task, key:`case:v1:${i}`,nounId:`article-${nouns.find(noun => noun.word === task.word)?.id ?? task.word}`,skill:'case',grammaticalCase:task.expected as 'Nominativ'|'Akkusativ',gender:nouns.find(noun=>noun.word===task.word)?.article,roleHint:[
+  'Frau names who is reading.', 'Ich is doing the seeing. Frau is the person seen.',
+  'Buch is the thing whose location the sentence describes.', 'Ich is doing the reading. Buch is what is read.',
+  'Eine Tasche identifies the subject after sein; it is not an object.',
+  'Der Mann is doing the seeing. Hund is what he sees, even at the beginning.',
+][i]}))
+// The first variant keeps the original keys; new sentences get new identities.
+export const formTasks: ArticleTask[] = nouns.flatMap(noun => (['Nominativ','Akkusativ'] as const).flatMap(grammaticalCase =>
+  (['definite','indefinite'] as const).flatMap(family => {
+    const expected = articleForm(noun.article, grammaticalCase, family)
+    const examples = grammaticalCase === 'Nominativ' ? noun.nominative : noun.accusative
+    return examples.map((example, variant) => ({
+      key: variant === 0 ? `form:v1:${noun.id}:${grammaticalCase}:${family}` : `form:v2:${noun.id}:${grammaticalCase}:${family}:${variant}`,
+      nounId: `article-${noun.id}`, skill: 'form' as const, word: noun.word, prompt: example.de, expected,
+      gender: noun.article, meaning: noun.meaning, family, grammaticalCase, variant, number: 'singular' as const, roleHint: example.roleHint,
+      sentence: fill(example.de, expected), translation: fill(example.en, family === 'definite' ? 'the' : noun.englishIndefinite ?? 'a'),
+      contrast: contrastFor(noun, family),
+      explanation: `${noun.word} is ${genderName(noun.article)}. The ${family} article is ${expected} in ${grammaticalCase}.${noun.article !== 'der' ? ' This form is the same in both cases.' : ''}`,
+    }))
+  })
+))
+const pluralExamples = [
+  { accHint:'Bücher names what is being read.', id:'plural', nounId:'buch', word:'Bücher', nom:['___ Bücher liegen hier.','Dort liegen ___ Bücher.'], acc:['Ich lese ___ Bücher.','Heute lese ich ___ Bücher.'], nomEn:['___ books are lying here.','___ books are lying there.'], accEn:['I am reading ___ books.','Today, I am reading ___ books.'] },
+  { accHint:'Hunde names what is seen.', id:'plural-hunde', nounId:'hund', word:'Hunde', nom:['___ Hunde schlafen.','Hier schlafen ___ Hunde.'], acc:['Ich sehe ___ Hunde.','Die Frau sieht ___ Hunde.'], nomEn:['___ dogs are sleeping.','___ dogs are sleeping here.'], accEn:['I see ___ dogs.','The woman sees ___ dogs.'] },
+  { accHint:'Taschen names what is carried.', id:'plural-taschen', nounId:'tasche', word:'Taschen', nom:['___ Taschen sind schwer.','Hier stehen ___ Taschen.'], acc:['Ich trage ___ Taschen.','Die Frau trägt ___ Taschen.'], nomEn:['___ bags are heavy.','___ bags are standing here.'], accEn:['I am carrying ___ bags.','The woman is carrying ___ bags.'] },
+]
+for (const noun of pluralExamples) for (const grammaticalCase of ['Nominativ','Akkusativ'] as const) for (const family of ['definite','indefinite'] as const) {
+  const expected = articleForm('das',grammaticalCase,family,true)
+  for (let variant=0; variant<2; variant++) {
+    const prompt = (grammaticalCase==='Nominativ'?noun.nom:noun.acc)[variant]
+    const english = (grammaticalCase==='Nominativ'?noun.nomEn:noun.accEn)[variant]
+    formTasks.push({
+      key: variant===0&&noun.id==='plural'?`form:v1:plural:${grammaticalCase}:${family}`:`form:v2:${noun.id}:${grammaticalCase}:${family}:${variant}`,
+      nounId:`article-${noun.nounId}`,skill:'form',word:noun.word,prompt,expected,family,grammaticalCase,variant,number:'plural',
+      sentence:fill(prompt,expected),translation:fill(english,family==='definite'?'the':'—'),
+      roleHint:grammaticalCase==='Nominativ'?`${noun.word} is the subject of this sentence.`:noun.accHint,
+      contrast:{nominative:fill(noun.nom[0],expected),accusative:fill(noun.acc[0],expected),nominativeTarget:`${expected==='—'?'':expected+' '}${noun.word}`,accusativeTarget:`${expected==='—'?'':expected+' '}${noun.word}`,explanation:family==='indefinite'?'Ein has no ordinary plural article. Both sentences use no article.':'The role changes; the definite plural article stays die.'},
+      explanation:family==='indefinite'?'Ein has no ordinary plural article. Use no article here.':'The definite plural article is die in both Nominativ and Akkusativ.',
+    })
+  }
+}
+for (const noun of nouns) for (const grammaticalCase of ['Nominativ','Akkusativ'] as const) {
+  const example = (grammaticalCase==='Nominativ'?noun.nominative:noun.accusative)[1]
+  caseTasks.push({key:`case:v2:${noun.id}:${grammaticalCase}`,nounId:`article-${noun.id}`,skill:'case',word:noun.word,
+    prompt:fill(example.de,articleForm(noun.article,grammaticalCase,'definite')),expected:grammaticalCase,grammaticalCase,
+    gender:noun.article,roleHint:example.roleHint,translation:fill(example.en,'the'),explanation:`${example.roleHint} ${noun.word} takes ${grammaticalCase} here.`})
 }
 export const referenceTasks: ArticleTask[] = [
   {word:'Hund',prompt:'I see a dog. It has not been identified before. Which article family introduces it?',expected:'indefinite',sentence:'Ich sehe einen Hund.',explanation:'Einen introduces an unidentified dog. The noun is masculine and the object is accusative.'},
   {word:'Hund',prompt:'A dog has just been introduced. Now say that the same dog is sleeping. Which article family refers back to it?',expected:'definite',sentence:'Der Hund schläft.',explanation:'Der refers to the dog already introduced. Here it is the nominative subject.'},
   {word:'Buch',prompt:'Both people know which book is meant. Say that you are reading that book. Which article family identifies it?',expected:'definite',sentence:'Ich lese das Buch.',explanation:'Das identifies the known book. Definite does not mean the noun must have been mentioned in the previous sentence.'},
+  {word:'Tasche',prompt:'You are introducing a bag for the first time. Which article family fits?',expected:'indefinite',sentence:'Ich trage eine Tasche.',explanation:'Eine introduces a bag that has not been identified.'},
+  {word:'Schlüssel',prompt:'Both people know which key is needed. Which article family fits?',expected:'definite',sentence:'Ich brauche den Schlüssel.',explanation:'Den identifies the key already known in context.'},
+  {word:'Auto',prompt:'You are introducing a car that the listener has not identified. Which article family fits?',expected:'indefinite',sentence:'Hier steht ein Auto.',explanation:'Ein introduces an unidentified car.'},
+  {word:'Tür',prompt:'Both people are looking at the same door. Which article family identifies it?',expected:'definite',sentence:'Die Tür ist offen.',explanation:'Die identifies the door both people can see.'},
+  {word:'Apfel',prompt:'You mention an apple for the first time, without identifying a particular one. Which article family fits?',expected:'indefinite',sentence:'Ich esse einen Apfel.',explanation:'Einen introduces an unidentified apple.'},
+  {word:'Zeitung',prompt:'A newspaper was just introduced. Now refer to that same newspaper. Which article family fits?',expected:'definite',sentence:'Ich lese die Zeitung.',explanation:'Die refers back to the newspaper already introduced.'},
 ].map((task,i)=>({...task,key:`reference:v1:${i}`,nounId:`article-${nouns.find(noun => noun.word === task.word)?.id ?? task.word}`,skill:'reference'}))
 export function articlePool(cards:Card[], beginner:boolean, track:ArticleTrack) {
   const personal = genderTasks(cards,beginner)
@@ -79,6 +129,7 @@ export function articlePool(cards:Card[], beginner:boolean, track:ArticleTrack) 
   ]))
   const sentenceTasks = [...caseTasks,...formTasks,...referenceTasks].map(task => ({...task,nounId:nounIds.get(task.nounId) ?? task.nounId}))
   const pool=[...personal,...sentenceTasks]
+  if (track==='contrast') return pool.filter(task=>task.skill==='form'&&task.variant===1)
   return track==='mixed'?pool:pool.filter(task=>task.skill===track)
 }
 export function makeArticleSession(pool:ArticleTask[], progress:ArticleProgress, now:number, ahead=false, random= Math.random):ArticleTask[] {

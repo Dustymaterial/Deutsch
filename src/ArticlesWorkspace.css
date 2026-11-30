@@ -19,6 +19,7 @@
 .articles-deck { margin:28px auto; }
 .articles-instruction { margin:30px 0 16px; font-size:.85rem; letter-spacing:.06em; text-transform:uppercase; color:#655747; font-weight:600; }
 .articles-card .articles-prompt { margin:0 0 20px; font: clamp(2rem,5vw,3.5rem)/1.2 Georgia,serif; overflow-wrap:anywhere; }
+.articles-card .articles-sentence { font-size:clamp(1.6rem,4vw,2rem); line-height:1.4; }
 .articles-card .articles-context { font-size:1.25rem; line-height:1.6; font-family:inherit; }
 .articles-meaning { color:#6b706b; }
 .articles-card form { margin-top:auto; padding-top:24px; }
@@ -41,3 +42,17 @@
 .articles-lesson { border-radius:20px; padding:18px 22px; margin:20px 0; background:#fffdf6; line-height:1.65; }
 .articles-lesson h2 { margin:0 0 10px; font-size:1.1rem; }
 .articles-lesson p { margin:0; }
+
+.articles-comparison-heading { font-size:1.25rem; margin:24px 0 12px; }
+.articles-contrast { margin:20px 0; line-height:1.6; overflow-wrap:anywhere; }
+.articles-contrast>div { padding:12px 0; border-bottom:1px solid #e6e4dc; }
+.articles-contrast>div>span { font-size:.8rem; font-weight:600; color:#6b706b; }
+.articles-contrast>div>p { margin:8px 0 0; font:1.35rem/1.5 Georgia,serif; }
+.articles-contrast mark { padding:2px 4px; border-radius:5px; background:var(--selection-cream); color:inherit; }
+.articles-comparison { margin:20px 0; }
+.articles-comparison summary { cursor:pointer; font-weight:600; }
+.articles-repair { margin:24px 0 0; padding-top:18px; border-top:1px solid #e6e4dc; }
+.articles-repair h3 { margin:12px 0 18px; font-size:1.15rem; line-height:1.5; }
+.articles-repair-step { color:#6b706b; font-size:.85rem; }
+.articles-repair-result { color:#755d3f; }
+.articles-repair-result[data-correct=true] { color:#43664d; }

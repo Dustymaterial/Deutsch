@@ -310,6 +310,18 @@ try {
   assert.deepEqual((await request('/api/progress',null,learner.cookie)).body.progress.articlePractice.attempts,[articleAttempt], 'legacy clients must not erase article history')
   assert.equal(await putAliases({...aliasPayload,expectedRevision:3,articlePractice:{version:1,attempts:[]}}),200)
   assert.equal((await request('/api/progress',null,learner.cookie)).body.progress.articlePractice.attempts.length,1)
+  const articleMiss={...articleAttempt,id:'article-miss',key:'form:v1:hund:Akkusativ:definite',skill:'form',correct:false,assisted:true,help:['role','gender'],nextDueAt:'2026-01-01T12:10:00.000Z'}
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:4,articlePractice:{version:1,attempts:[{...articleMiss,help:['unverified']}]}}),400)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:4,articlePractice:{version:1,attempts:[articleMiss]}}),200)
+  const articleRepair={...articleMiss,id:'article-repair',at:'2026-01-01T12:01:00.000Z',correct:true,response:'den',kind:'repair',sourceAttemptId:articleMiss.id,checks:[{skill:'case',response:'Nominativ',correct:false},{skill:'form',response:'den',correct:true}]}
+  delete articleRepair.nextDueAt
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:5,articlePractice:{version:1,attempts:[{...articleRepair,sourceAttemptId:'missing'}]}}),400)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:5,articlePractice:{version:1,attempts:[articleRepair]}}),200)
+  const guidedProgress=(await request('/api/progress',null,learner.cookie)).body.progress
+  assert.deepEqual(guidedProgress.articlePractice.attempts.find(a=>a.id===articleRepair.id),articleRepair)
+  assert.equal(guidedProgress.articlePractice.attempts.find(a=>a.id===articleMiss.id).nextDueAt,articleMiss.nextDueAt)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:6}),200)
+  assert.equal((await request('/api/progress',null,learner.cookie)).body.progress.articlePractice.attempts.length,3)
   const savedAliases=(await request('/api/progress',null,learner.cookie)).body.progress.cards[0]
   assert.equal(savedAliases.pluralUpdatedAt,aliasCard.pluralUpdatedAt)
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)
