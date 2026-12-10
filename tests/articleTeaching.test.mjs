@@ -56,7 +56,7 @@ test('form hints start with sentence role, then gender and case, before referenc
 
 test('contrast questions use another sentence and expose checked role pairs for changed and unchanged forms',()=>{
  const contrasts=articlePool([],false,'contrast')
- assert.equal(contrasts.length,84)
+ assert.equal(contrasts.length,156)
  for(const task of contrasts){
   assert.equal(task.skill,'form');assert.equal(task.variant,1)
   assert.notEqual(task.sentence,task.contrast.nominative);assert.notEqual(task.sentence,task.contrast.accusative)

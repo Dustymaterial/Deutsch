@@ -1,3 +1,4 @@
+import {pluralPhraseTasks} from './articlePluralTasks.ts'
 import { fixedPrepositionTasks, spatialPrepositionTasks, contractionTasks } from './articlePrepositions.ts'
 import { articleForm, type ArticleCase, type ArticleFamily, type NounArticle, type PossessiveStem } from './articleForms.ts'
 export { articleForm } from './articleForms.ts'
@@ -130,7 +131,8 @@ export function articlePool(cards:Card[], beginner:boolean, track:ArticleTrack, 
   ]))
   const extended = track==='dative' ? [...extendedArticleTasks('definite',stem,['Dativ']),...extendedArticleTasks('indefinite',stem,['Dativ']),...dativeCaseTasks]
     : track==='negative'||track==='possessive' ? extendedArticleTasks(track,stem) : []
-  const sentenceTasks = (extended.length?extended:[...caseTasks,...formTasks,...referenceTasks]).map(task => ({...task,nounId:nounIds.get(task.nounId) ?? task.nounId}))
+  const selectedForms = track==='form'||track==='contrast' ? [...formTasks,...pluralPhraseTasks] : formTasks
+  const sentenceTasks = (extended.length?extended:[...caseTasks,...selectedForms,...referenceTasks]).map(task => ({...task,nounId:nounIds.get(task.nounId) ?? task.nounId}))
   const pool=[...personal,...sentenceTasks]
   if (track==='dative'||track==='negative'||track==='possessive') return sentenceTasks
   if (track==='contrast') return pool.filter(task=>task.skill==='form'&&task.variant===1)

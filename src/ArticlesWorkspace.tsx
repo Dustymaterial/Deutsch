@@ -1,4 +1,4 @@
-import {ArticleExplorer} from './ArticleExplorer'
+import {ArticleExplorer,type ArticleExploreSelection} from './ArticleExplorer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Card } from './deckImport'
 import { articleAnswerUsesVariant, articlePool, correctArticleAnswer, makeArticleSession, type ArticleTask, type ArticleTrack } from './articleCurriculum'
@@ -52,6 +52,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
   const [beginner, setBeginner] = useState(false)
   const [stem, setStem] = useState<PossessiveStem>('mein')
   const [exploring, setExploring] = useState(false)
+  const [exploreSelection,setExploreSelection] = useState<ArticleExploreSelection|undefined>(undefined)
   const [track, setTrack] = useState<ArticleTrack>('gender')
   const [queue, setQueue] = useState<ArticleTask[] | null>(null)
   const [position, setPosition] = useState(0)
@@ -140,7 +141,11 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
           <strong>{item.label}</strong><span>{item.detail}</span>
         </button>)}
       </div>
-      {exploring ? <ArticleExplorer/> : <>
+      {exploring ? <ArticleExplorer initial={exploreSelection} onPractice={(task,selection) => {
+        setExploreSelection(selection)
+        setQueue([task]); setPosition(0); setResults([]); setCorrections(0); setComplete(false); setTrack('form'); setFocus(null)
+        prepareQuestion(); setHelp(['contrast']); setContrastVisible(false)
+      }}/> : <>
       <div className="articles-lesson"><p>{lessons[track]}</p></div>
       {track === 'possessive' && <div className="articles-select"><span>Owner</span>
         <MenuSelect ariaLabel="Possessive owner" value={stem} options={possessiveOwners} onChange={value => { setStem(value); setFocus(null) }}/>
