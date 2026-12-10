@@ -3,18 +3,19 @@ import assert from 'node:assert/strict'
 import {articleNouns} from '../src/articleExamples.ts'
 import {articlePool} from '../src/articleCurriculum.ts'
 import {articleExplorationNouns,articleScenario,articleScenarios} from '../src/articleExploration.ts'
+import {articlePluralExamples} from '../src/articlePluralExamples.ts'
 import {articleForm} from '../src/articleForms.ts'
 test('every scenario uses the authored noun/case context and reconstructs its highlighted phrase exactly',()=>{
  const all=articleScenarios(),expected=articleNouns.reduce((count,noun)=>count+(noun.nominative.length+noun.accusative.length)*2,0)
- assert.equal(all.length,expected);assert.equal(new Set(all.map(s=>s.key)).size,all.length)
+ assert.equal(all.length,expected*2);assert.equal(new Set(all.map(s=>s.key)).size,all.length)
  assert.equal(articleExplorationNouns().length,18)
  for(const scenario of all){
   const noun=articleNouns.find(n=>n.id===scenario.nounId)
-  const example=(scenario.grammaticalCase==='Nominativ'?noun.nominative:noun.accusative)[scenario.variant]
-  assert.equal(scenario.article,articleForm(noun.article,scenario.grammaticalCase,scenario.family))
+  const example=scenario.number==='plural'?(()=>{const row=(scenario.grammaticalCase==='Nominativ'?articlePluralExamples[noun.id].nominative:articlePluralExamples[noun.id].accusative)[scenario.variant];return {de:row[0],en:row[1]}})():(scenario.grammaticalCase==='Nominativ'?noun.nominative:noun.accusative)[scenario.variant]
+  assert.equal(scenario.article,scenario.number==='plural'?(scenario.family==='definite'?'die':''):articleForm(noun.article,scenario.grammaticalCase,scenario.family))
   assert.equal(scenario.before+scenario.phrase+scenario.after,scenario.de)
-  assert.equal(scenario.de.toLocaleLowerCase('de-DE'),example.de.replace('___',scenario.article).toLocaleLowerCase('de-DE'))
-  assert.equal(scenario.roleHint,example.roleHint);assert.ok(scenario.reference);assert.ok(!scenario.en.includes('___'))
+  assert.equal(scenario.de.toLocaleLowerCase('de-DE'),(scenario.article?example.de.replace('___',scenario.article):example.de.replace('___ ','')).toLocaleLowerCase('de-DE'))
+  if(scenario.number==='singular')assert.equal(scenario.roleHint,example.roleHint);assert.ok(scenario.reference);assert.ok(!scenario.en.includes('___'))
  }
 })
 test('case contrasts retain lexical identity and show unchanged feminine/neuter surface forms without conflating roles',()=>{

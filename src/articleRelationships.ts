@@ -1,4 +1,5 @@
-import {articleScenario} from './articleExploration.ts'
+import {articlePluralExamples} from './articlePluralExamples.ts'
+import {articleScenario,type ExplorationNumber} from './articleExploration.ts'
 export type SentenceRole='subject'|'verb'|'object'
 type AuthoredRoles={nominative:readonly [string,string];accusative:readonly [readonly [string,string],readonly [string,string]]}
 // These spans describe only the authored corpus. They do not parse arbitrary German.
@@ -23,11 +24,12 @@ const authored:Record<string,AuthoredRoles>={
  glas:{nominative:['ist','steht'],accusative:[['Ich','nehme'],['Die Frau','braucht']]},
 }
 const labels:Record<SentenceRole,string>={subject:'Subject',verb:'Verb',object:'Akkusativ object'}
-export function articleRelationships(nounId:string,grammaticalCase:string,family:string,variant=0){
- const scenario=articleScenario(nounId,grammaticalCase,family,variant),record=Object.hasOwn(authored,nounId)?authored[nounId]:null
+export function articleRelationships(nounId:string,grammaticalCase:string,family:string,variant=0,number:ExplorationNumber='singular'){
+ const scenario=articleScenario(nounId,grammaticalCase,family,variant,number),record=Object.hasOwn(authored,nounId)?authored[nounId]:null
  if(!scenario||!record||!Number.isInteger(variant)||variant<0||variant>1)return null
  const targetRole:SentenceRole=grammaticalCase==='Nominativ'?'subject':'object'
- const verb=grammaticalCase==='Nominativ'?record.nominative[variant]:record.accusative[variant][1]
+ const verb=grammaticalCase==='Nominativ'?(number==='plural'?articlePluralExamples[nounId]?.nominative[variant]?.[2]:record.nominative[variant]):record.accusative[variant][1]
+ if(!verb)return null
  const definitions:{role:SentenceRole;text:string}[]=[{role:targetRole,text:scenario.phrase},{role:'verb',text:verb}]
  if(targetRole==='object')definitions.push({role:'subject',text:record.accusative[variant][0]})
  const roles=definitions.map(({role,text})=>{

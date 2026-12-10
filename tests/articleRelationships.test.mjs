@@ -4,7 +4,7 @@ import {articleScenarios} from '../src/articleExploration.ts'
 import {articleRelationships} from '../src/articleRelationships.ts'
 test('all checked scenarios reconstruct labelled, unique non-overlapping subject and finite-verb spans',()=>{
  for(const scenario of articleScenarios()){
-  const result=articleRelationships(scenario.nounId,scenario.grammaticalCase,scenario.family,scenario.variant)
+  const result=articleRelationships(scenario.nounId,scenario.grammaticalCase,scenario.family,scenario.variant,scenario.number)
   assert.ok(result,scenario.key)
   assert.equal(result.parts.map(part=>part.text).join(''),scenario.de)
   assert.equal(result.roles.filter(role=>role.role==='subject').length,1)
