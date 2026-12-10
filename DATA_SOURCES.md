@@ -76,3 +76,5 @@ The separately GPL-3.0-or-later [offline voice component](./optional/german-voic
 `src/articlePluralTasks.ts` exposes the second authored plural variants as whole-phrase practice with new identities. `src/articleExplorationPractice.ts` selects a sentence distinct from the viewed example and marks the transfer as assisted. These tasks remain in ordinary Articles pools so saved questions can return for review. Existing singular and plural article-only identities are preserved.
 
 Dativ exploration reuses `extendedArticleTasks` and its original verb-selected contexts for four singular and four plural noun selections. Existing task identities and verified noun-case forms are retained. Other noun/number combinations are unavailable rather than generated. Dativ views keep the noun-phrase highlight where a full role mapping is not authored.
+
+`src/prepositionExploration.ts` reads the existing original fixed-case and spatial form contexts without changing their practice identities. Phrase spans come from the checked answer and complete sentence; unknown selections are unavailable. Its explorer records no attempts, activity or schedule changes.

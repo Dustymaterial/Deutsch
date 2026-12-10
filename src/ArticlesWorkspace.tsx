@@ -1,3 +1,4 @@
+import {PrepositionExplorer} from './PrepositionExplorer'
 import {ArticleExplorer,type ArticleExploreSelection} from './ArticleExplorer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Card } from './deckImport'
@@ -52,6 +53,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
   const [beginner, setBeginner] = useState(false)
   const [stem, setStem] = useState<PossessiveStem>('mein')
   const [exploring, setExploring] = useState(false)
+  const [prepositionExploring,setPrepositionExploring] = useState(false)
   const [exploreSelection,setExploreSelection] = useState<ArticleExploreSelection|undefined>(undefined)
   const [track, setTrack] = useState<ArticleTrack>('gender')
   const [queue, setQueue] = useState<ArticleTask[] | null>(null)
@@ -136,9 +138,10 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
     {!queue ? <>
       <p className="articles-intro">Recall noun gender and use articles in sentences.</p>
       <div className="articles-topics" role="group" aria-label="Article practice">
-        <button type="button" aria-pressed={exploring} onClick={() => setExploring(true)}><strong>Explore cases</strong><span>Compare case and reference in context.</span></button>
-        {tracks.map(item => <button type="button" key={item.value} aria-pressed={!exploring && track === item.value}
-          onClick={() => { setExploring(false); setTrack(item.value); setFocus(null); setError(null) }}>
+        <button type="button" aria-pressed={exploring} onClick={() => {setExploring(true);setPrepositionExploring(false)}}><strong>Explore cases</strong><span>Compare case and reference in context.</span></button>
+        <button type="button" aria-pressed={prepositionExploring} onClick={()=>{setPrepositionExploring(true);setExploring(false)}}><strong>Explore prepositions</strong><span>See how context and prepositions determine case.</span></button>
+        {tracks.map(item => <button type="button" key={item.value} aria-pressed={!exploring && !prepositionExploring && track === item.value}
+          onClick={() => { setExploring(false); setPrepositionExploring(false); setTrack(item.value); setFocus(null); setError(null) }}>
           <strong>{item.label}</strong><span>{item.detail}</span>
         </button>)}
       </div>
@@ -149,7 +152,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
         setExploreSelection(selection)
         setQueue([scopedTask]); setPosition(0); setResults([]); setCorrections(0); setComplete(false); setTrack(task.grammaticalCase==='Dativ'?'dative':'form'); setFocus(null)
         prepareQuestion(); setHelp(['contrast']); setContrastVisible(false)
-      }}/> : <>
+      }}/> : prepositionExploring ? <PrepositionExplorer/> : <>
       <div className="articles-lesson"><p>{lessons[track]}</p></div>
       {track === 'possessive' && <div className="articles-select"><span>Owner</span>
         <MenuSelect ariaLabel="Possessive owner" value={stem} options={possessiveOwners} onChange={value => { setStem(value); setFocus(null) }}/>
