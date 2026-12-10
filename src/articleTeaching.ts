@@ -1,12 +1,16 @@
 import { articleForm, possessiveOwners } from './articleForms.ts'
 import { genderName, type ArticleTask } from './articleCurriculum.ts'
 import type { ArticleHelp, ArticleSkill } from './articleProgress.mjs'
+import { articleGenderHint } from './articleGenderHints.ts'
 
-export type ArticleHint = { id: ArticleHelp; text?: string }
+export type ArticleHint = { id: ArticleHelp; text?: string; source?: string; lexicalSource?: string }
 export function articleHints(task: ArticleTask): ArticleHint[] {
   const hints: ArticleHint[] = []
   if (task.roleHint) hints.push({ id: 'role', text: task.roleHint })
-  if (task.gender && (task.skill === 'gender' || task.skill === 'form')) hints.push({ id: 'gender', text: `${task.word} is ${genderName(task.gender)}.` })
+  if (task.gender && (task.skill === 'gender' || task.skill === 'form')) {
+    const pattern = task.number !== 'plural' ? articleGenderHint(task.word, task.gender, task.meaning) : null
+    hints.push({ id:'gender', ...pattern, text:pattern?.text ?? `${task.word} is ${genderName(task.gender)}.` })
+  }
   if (task.skill === 'form' && task.grammaticalCase && !task.preposition) hints.push({ id: 'case', text: `${task.word} takes ${task.grammaticalCase} here.` })
   if (task.skill === 'case' && !task.preposition) hints.push({ id: 'case', text: caseChoices(task).includes('Dativ') ? 'The subject uses Nominativ. Sehen takes an Akkusativ object; helfen and danken take Dativ. Word order alone does not determine case.' : 'The subject uses Nominativ. A direct object of sehen or lesen uses Akkusativ. A phrase identifying the subject after sein uses Nominativ.' })
   if (task.skill === 'reference') hints.push({ id: 'family', text: 'A definite article identifies a known noun. An indefinite article introduces an unidentified one.' })

@@ -237,7 +237,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
               {help.some(id => id !== 'contrast') && <div className="articles-help" aria-live="polite">
                 {hints.filter(hint => help.includes(hint.id)).map(hint => hint.id === 'reference' ? <div key={hint.id}>{task.preposition && <PrepositionReference open/>}<ArticleReference open family={task.family} stem={task.stem}/></div> : hint.id === 'choices' ? <div key={hint.id} className="articles-choices" role="group" aria-label="Guided answers">
                   {articleChoices(task).map(value => <button type="button" key={value} disabled={busy} onClick={() => { setAnswer(value); void submit(value, [...new Set<ArticleHelp>([...help, 'choices'])]) }}>{articleChoiceLabel(value)}</button>)}
-                </div> : <p key={hint.id}>{hint.text}</p>)}
+                </div> : <div key={hint.id}><p>{hint.text}</p>{hint.source && <p><a href={hint.source} target="_blank" rel="noreferrer">Grammar source</a>{hint.lexicalSource && <> · <a href={hint.lexicalSource} target="_blank" rel="noreferrer">Word source</a></>}</p>}</div>)}
               </div>}
               {nextHint && <button type="button" className="quiet-button" disabled={busy} onClick={() => setHelp(previous => [...new Set<ArticleHelp>([...previous, nextHint.id])])}>
                 {nextHint.id === 'reference' ? 'Show article reference' : nextHint.id === 'choices' ? 'Show choices' : help.some(id => id !== 'contrast') ? 'Next hint' : 'Show help'}
