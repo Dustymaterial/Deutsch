@@ -35,7 +35,7 @@ Mode outcomes remain distinct. Correct Produce and Choose responses use **Hard**
 
 **Articles**, available from the study menu, practises noun gender and article forms in **Nominativ, Akkusativ and Dativ**. Gender recall uses active personal nouns, with six optional beginner nouns. **Noun and article** adds English-to-German production of a personal noun with its article, with separate question identities and results. Known overlapping saved glosses are excluded; this bounded mode checks the saved lexical target rather than unrestricted translation. Curated sentence exercises cover definite and indefinite articles, **kein** and **possessives**. Dativ practice includes verb contexts and complete plural phrases such as *den Kindern*, *den Frauen* and *den Autos*. Possessive exercises specify the owner and distinguish formal *Ihr* from *ihr* where capitalization changes the meaning.
 
-After revealing a personal noun’s gender, learners can save a short memory note. Notes remain private, accompany backups and optional sync, and appear during questions only through assisted Help. They do not change the noun’s article or review schedule.
+After revealing a personal noun’s gender, learners can save a short memory note. Notes remain private, accompany backups and optional sync, and appear during questions only through assisted Help. They do not change the noun’s article or review schedule. Backup merge restores compatible notes on existing cards, keeping newer edits and explicit clears without replacing current reviews.
 
 Optional word-formation hints cover six checked noun senses, including feminine -ung/-heit/-keit and neuter -chen. They appear through Help and count as assistance; arbitrary word endings are not used to infer gender.
 
