@@ -6,6 +6,7 @@ import { articleReviewState, type ArticleAttempt, type ArticleHelp, type Article
 import { articleOverview, articleResultGroup } from './articleOverview'
 import { MenuSelect } from './MenuSelect'
 import { possessiveOwners, type PossessiveStem } from './articleForms'
+import { PrepositionReference } from './PrepositionReference'
 import { ArticleReference } from './ArticleReference'
 import { ArticleContrast } from './ArticleContrast'
 import { ArticleRepair } from './ArticleRepair'
@@ -22,6 +23,9 @@ const tracks: { value: ArticleTrack; label: string; detail: string }[] = [
   { value:'dative', label:'Dativ', detail:'Use Dativ verb contexts and plural noun forms.' },
   { value:'negative', label:'kein', detail:'Negate noun phrases across three cases.' },
   { value:'possessive', label:'Possessives', detail:'Choose an owner and practise the noun’s endings.' },
+  { value:'prepositions', label:'Fixed-case prepositions', detail:'Use articles after mit, für, zu and other prepositions.' },
+  { value:'spatial', label:'Location or destination', detail:'Choose Dativ or Akkusativ with two-way prepositions.' },
+  { value:'contractions', label:'Preposition contractions', detail:'Practise im, ins, am, ans, beim, vom, zum and zur.' },
   { value:'mixed', label:'Mixed practice', detail:'Combine the skills across different questions.' },
 ]
 const lessons: Record<ArticleTrack,string> = {
@@ -33,6 +37,9 @@ const lessons: Record<ArticleTrack,string> = {
   dative:'Ich sehe den Hund. Ich helfe dem Hund. Sehen takes Akkusativ; helfen takes Dativ. With plural nouns, remember both parts: den Kindern, den Frauen, den Autos.',
   negative:'Das ist ein Buch. Das ist kein Buch. Kein negates an indefinite noun phrase and follows its gender, number and case: kein, keine, keinen, keinem, keiner.',
   possessive:'Mein Hund, meine Tasche. The stem points to the owner; the ending follows the noun. The same dog can be sein Hund or ihr Hund. Choose an owner to practise below.',
+  prepositions:'The preposition determines case: mit dem Zug, für den Hund. Zu takes Dativ even for a destination: zu der Schule.',
+  spatial:'With spatial two-way prepositions, Dativ describes where something is or moves. Akkusativ describes a destination: in dem Park laufen, in den Park hineinlaufen.',
+  contractions:'Combine a preposition and an unaccented definite article: in dem → im, in das → ins, zu der → zur. Expanded forms can have other uses; these questions ask for the contraction.',
   mixed:'Combine noun gender, number, sentence role and article family. Ask for help whenever you need a reminder.',
 }
 export default function ArticlesWorkspace({ cards, progress, onSave, onClose, onAnswered, onContinue }: {
@@ -141,6 +148,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
         </div>
         <p>{cards.filter(card => card.status === 'active' && card.category === 'noun').length} active nouns in this study set.</p>
       </>}
+        {['prepositions','spatial','contractions'].includes(track) && <PrepositionReference/>}
         <ArticleReference key={`${track}:${stem}`} family={track === 'negative' ? 'negative' : track === 'possessive' ? 'possessive' : 'definite'} stem={stem}/>
         <div className="articles-availability">
           {focusLabel && <p>Focus: {focusLabel} <button type="button" className="quiet-button" onClick={() => setFocus(null)}>All questions</button></p>}
@@ -182,6 +190,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
           </> : <>
             <p className="articles-instruction" data-family={task.family}>{articleInstruction(task)}</p>
             <h2 ref={promptHeading} tabIndex={-1} className={`articles-prompt${task.skill === 'reference' ? ' articles-context' : task.skill === 'gender' ? '' : ' articles-sentence'}`}>{task.prompt}</h2>
+            {task.context && <p className="articles-meaning">{task.context}</p>}
             {task.basePhrase && <p className="articles-meaning" lang="de">Base form: {task.basePhrase}</p>}
             {task.skill === 'gender' && <p className="articles-meaning">{task.meaning}</p>}
             {feedback ? <div ref={feedbackNode} className="articles-feedback" data-correct={feedback.correct || repaired} tabIndex={-1}>
@@ -209,7 +218,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
               {error && <p role="alert">{error}</p>}
               <button type="submit" className="primary-button" disabled={busy || !answer.trim()}>{busy ? 'Saving…' : 'Check answer'}</button>
               {help.some(id => id !== 'contrast') && <div className="articles-help" aria-live="polite">
-                {hints.filter(hint => help.includes(hint.id)).map(hint => hint.id === 'reference' ? <ArticleReference key={hint.id} open family={task.family} stem={task.stem}/> : hint.id === 'choices' ? <div key={hint.id} className="articles-choices" role="group" aria-label="Guided answers">
+                {hints.filter(hint => help.includes(hint.id)).map(hint => hint.id === 'reference' ? <div key={hint.id}>{task.preposition && <PrepositionReference open/>}<ArticleReference open family={task.family} stem={task.stem}/></div> : hint.id === 'choices' ? <div key={hint.id} className="articles-choices" role="group" aria-label="Guided answers">
                   {articleChoices(task).map(value => <button type="button" key={value} disabled={busy} onClick={() => { setAnswer(value); void submit(value, [...new Set<ArticleHelp>([...help, 'choices'])]) }}>{articleChoiceLabel(value)}</button>)}
                 </div> : <p key={hint.id}>{hint.text}</p>)}
               </div>}
