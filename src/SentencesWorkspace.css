@@ -1,0 +1,25 @@
+.sentences-workspace { width:min(100%,820px); margin:24px auto 48px; color:var(--ink); }
+.sentences-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.sentences-heading h1 { margin:0; font:2rem Georgia,serif; }
+.sentences-heading .quiet-button { margin:0; background:#e9e9e1; color:var(--ink); }
+.sentences-select { max-width:410px; margin:24px auto; }
+.sentences-options { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:24px 0; }
+.sentences-options button { border:0; border-radius:20px; background:#e9e9e1; color:var(--ink); padding:18px; text-align:left; cursor:pointer; font:inherit; }
+.sentences-options button[aria-pressed=true] { background:#f8e8b9; }
+.sentences-options strong,.sentences-options span { display:block; }
+.sentences-options span { margin-top:8px; font-size:.9rem; line-height:1.5; }
+.sentences-deck { margin:28px auto; }
+.sentences-card .copy-text { margin:28px 0 12px; }
+.sentences-card h2 { margin:0; font:clamp(1.8rem,4vw,2.4rem)/1.4 Georgia,serif; overflow-wrap:anywhere; }
+.sentences-card mark { padding:0 3px; border-radius:4px; background:#f8e8b9; color:inherit; }
+.sentences-translation,.sentences-context { color:#6b706b; line-height:1.6; }
+.sentences-rule { margin:24px 0; line-height:1.6; }
+.sentences-toggle { display:flex; align-items:center; gap:12px; line-height:1.6; }
+.sentences-fields { margin:24px 0 0; }
+.sentences-fields div { padding:14px 0; border-bottom:1px solid #e6e4dc; }
+.sentences-fields dt { color:#6b706b; font-size:.85rem; }
+.sentences-fields dd { margin:6px 0 0; line-height:1.6; overflow-wrap:anywhere; }
+.sentences-source { display:inline-block; margin-top:24px; color:var(--ink); }
+.sentences-workspace button:focus-visible,.sentences-workspace a:focus-visible { outline:3px solid #74897b; outline-offset:3px; }
+.sentences-visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media(max-width:540px) { .sentences-options { grid-template-columns:1fr; } .sentences-heading { align-items:flex-start; } .sentences-heading h1 { font-size:1.8rem; } }

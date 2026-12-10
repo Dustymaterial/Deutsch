@@ -83,6 +83,7 @@ import { cardFromStarterEntry, createSeedDeck, loadStarterPack, makeCard, type L
 import './App.css'
 
 const VerbsWorkspace = lazy(() => import('./VerbsWorkspace'))
+const SentencesWorkspace = lazy(() => import('./SentencesWorkspace'))
 const ArticlesWorkspace = lazy(() => import('./ArticlesWorkspace'))
 const CompanionPanel = lazy(() => import('./CompanionPanel').then((module) => ({ default: module.CompanionPanel })))
 let panelHistorySequence = 0
@@ -284,7 +285,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
       {introduction && <h1>Welcome to Deutsch Deck</h1>}
       <section>
         <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints, private memory notes and practice in noun gender, noun-and-article production, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice.</p>
+        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints, private memory notes and practice in noun gender, noun-and-article production, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice. Sentences compares subject-first and time-first statements, keeping multiword units together and the finite verb in second position.</p>
       </section>
       <section>
         <h2>Learning with others</h2>
@@ -1358,9 +1359,10 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     }
   }
   const deckMenu = useRef<HTMLDetailsElement>(null)
-  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : loadedPause.resumeActivity === 'verbs' ? 'verbs' : null)
+  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|'sentences'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : loadedPause.resumeActivity === 'verbs' ? 'verbs' : null)
   const articlesOpen = grammarWorkspace === 'articles'
   const verbsOpen = grammarWorkspace === 'verbs'
+  const sentencesOpen = grammarWorkspace === 'sentences'
   const grammarHistoryEntry = useRef<string | null>(null)
   const [struggledWith, setStruggledWith] = useState<RecallField[]>([])
   const [studyMode, setStudyMode] = useState<ReviewMode>(
@@ -1395,7 +1397,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   const importInput = useRef<HTMLInputElement>(null)
   const [deckMenuOpen, setDeckMenuOpen] = useState(false)
   const panelHistoryEntry = useRef<string | null>(null)
-  const openGrammar = (workspace:'articles'|'verbs') => {
+  const openGrammar = (workspace:'articles'|'verbs'|'sentences') => {
     if (deckMenu.current?.open && panelHistoryEntry.current === window.history.state?.__deutschPanel) {
       panelHistoryEntry.current = null
       if (grammarHistoryEntry.current) {
@@ -2689,6 +2691,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <p>{dueFirstReviewCount ? `${dueFirstReviewCount} ${dueFirstReviewCount === 1 ? 'word is' : 'words are'} ready to review.` : `${nextFirstReviewCount} ${nextFirstReviewCount === 1 ? 'word is' : 'words are'} coming up for review.`}</p>
   </details>
 
+  const sentencesWorkspace = <Suspense fallback={<p role="status">Opening Sentences…</p>}><SentencesWorkspace onClose={closeGrammar} onCopy={copyText}/></Suspense>
   const verbsWorkspace = <Suspense fallback={<p role="status">Opening Verbs…</p>}><VerbsWorkspace onClose={closeGrammar} progress={grammarPractice} onCopy={copyText}
     onSubmit={async (submission: GrammarSubmission) => {
       const identity = accountIdentity.current
@@ -2748,6 +2751,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
                 <button type="button" onClick={handleExportDeck}>Download backup</button>
                 <button type="button" onClick={() => openGrammar('articles')}>Articles</button>
               <button type="button" onClick={() => openGrammar('verbs')}>Verbs</button>
+              <button type="button" onClick={() => openGrammar('sentences')}>Sentences</button>
                 <button type="button" onClick={openSessionSettings}>Tune session</button>
                 <button type="button" onClick={openStudyPlan}>Adjust goal and pace</button>
                 <button type="button" onClick={openActivity}>Your activity</button>
@@ -2787,7 +2791,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
             )}
           </div>
         )}
-        {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : showIntroduction ? (
+        {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : sentencesOpen ? sentencesWorkspace : showIntroduction ? (
           <div className="about-introduction">
             <AboutContent introduction onDone={finishIntroduction} />
             {introduction.warning && <p role="status">{introduction.warning}</p>}
@@ -2903,6 +2907,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
               <button type="button" onClick={handleExportDeck}>Download backup</button>
               <button type="button" onClick={() => openGrammar('articles')}>Articles</button>
               <button type="button" onClick={() => openGrammar('verbs')}>Verbs</button>
+              <button type="button" onClick={() => openGrammar('sentences')}>Sentences</button>
               <button type="button" onClick={openSessionSettings}>Tune session</button>
               <button type="button" onClick={openStudyPlan}>Adjust goal and pace</button>
               <button type="button" onClick={openActivity}>Your activity</button>
@@ -2944,7 +2949,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
         </div>
       )}
 
-      {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : showIntroduction ? (
+      {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : sentencesOpen ? sentencesWorkspace : showIntroduction ? (
         <div className="about-introduction">
           <AboutContent introduction onDone={finishIntroduction} />
           {introduction.warning && <p role="status">{introduction.warning}</p>}
@@ -3284,7 +3289,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <WordLookupProvider cards={cards} onAdd={addDictionaryWord} onAddStarter={addStarterWord} onSavePlural={saveNounPlural}>
       <div inert={pauseVisible || undefined} aria-hidden={pauseVisible || undefined}>
       {appContent}
-      {accountUser && !companionWorkspaceOpen && !articlesOpen && !verbsOpen && !showIntroduction && !pauseVisible && (
+      {accountUser && !companionWorkspaceOpen && !articlesOpen && !verbsOpen && !sentencesOpen && !showIntroduction && !pauseVisible && (
         <button className="companion-launcher" type="button" onClick={openCompanionWorkspace} aria-label={unreadMessages > 0 ? `Open companion community, ${unreadMessages > 99 ? 'more than 99' : unreadMessages} unread ${unreadMessages === 1 ? 'message' : 'messages'}` : 'Open companion community'} title="Open companion community">
           <MessagesSquare size={22} strokeWidth={1.8} aria-hidden="true" />
           {unreadMessages > 0 && <span className="companion-launcher-badge" aria-hidden="true">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
