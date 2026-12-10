@@ -125,18 +125,18 @@ const collection = (name) => ({
   async updateOne(query, update, options = {}) {
     const record = records[name].find((item) => matches(item, query))
     if (!record) {
-      if (!options.upsert) return { matchedCount: 0, modifiedCount: 0 }
+      if (!options.upsert) return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 }
       const inserted = { ...query, _id: new ObjectId() }
       applyUpdate(inserted, update)
       records[name].push(inserted)
-      return { matchedCount: 0, modifiedCount: 0, upsertedId: inserted._id }
+      return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1, upsertedId: inserted._id }
     }
     if (name === 'groups' && update.$set?.nameKey
       && records.groups.some((item) => item !== record && item.nameKey === update.$set.nameKey)) {
       throw Object.assign(new Error('duplicate'), { code: 11000 })
     }
     applyUpdate(record, update)
-    return { matchedCount: 1, modifiedCount: 1 }
+    return { matchedCount: 1, modifiedCount: 1, upsertedCount: 0 }
   },
   async deleteOne(query) {
     const index = records[name].findIndex((item) => matches(item, query))
@@ -325,6 +325,26 @@ try {
   const possessiveAttempt={...articleAttempt,id:'article-formal',key:'form:v3:possessive:Ihr:kind:singular:Dativ:0',nounId:'article-kind',at:'2026-01-01T12:02:00.000Z',response:'Ihrem',skill:'form'}
   assert.equal(await putAliases({...aliasPayload,expectedRevision:7,articlePractice:{version:1,attempts:[possessiveAttempt]}}),200)
   assert.deepEqual((await request('/api/progress',null,learner.cookie)).body.progress.articlePractice.attempts.find(a=>a.id===possessiveAttempt.id),possessiveAttempt,'new article keys and formal capitalization survive API sync')
+  const grammarAttempt={id:'grammar-a',key:'verb-production:v1:schlafen-bis-sechs-v1:jamal',skill:'verb-conjugation',format:'production',at:'2026-12-10T12:00:00Z',correct:false,assisted:true,response:'schlaft',help:['subject-step'],checks:[{skill:'subject-agreement',response:'3pl',correct:false}],nextDueAt:'2026-12-10T12:10:00Z'}
+  const grammarJournal={version:1,attempts:[grammarAttempt]}
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:8,grammarPractice:{...grammarJournal,version:2}}),400)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:8,grammarPractice:grammarJournal}),200)
+  assert.deepEqual((await request('/api/progress',null,learner.cookie)).body.progress.grammarPractice,grammarJournal)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:9}),200)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:10,grammarPractice:{version:1,attempts:[]}}),200)
+  assert.deepEqual((await request('/api/progress',null,learner.cookie)).body.progress.grammarPractice,grammarJournal,'legacy and empty clients retain grammar')
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:11,grammarPractice:{version:1,attempts:[{...grammarAttempt,response:'conflicting'}]}}),400)
+  const grammarConcurrent=await Promise.all(['grammar-b','grammar-c'].map(id=>putAliases({...aliasPayload,expectedRevision:11,grammarPractice:{version:1,attempts:[{...grammarAttempt,id}]}})))
+  assert.deepEqual(grammarConcurrent.sort(),[200,409])
+  const currentGrammar=(await request('/api/progress',null,learner.cookie)).body
+  assert.equal(currentGrammar.progress.grammarPractice.attempts.length,2)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:currentGrammar.revision,grammarPractice:{version:1,attempts:[{...grammarAttempt,id:'grammar-b'},{...grammarAttempt,id:'grammar-c'}]}}),200)
+  const grammarSaved=(await request('/api/progress',null,learner.cookie)).body.progress
+  assert.equal(grammarSaved.grammarPractice.attempts.length,3)
+  assert.ok(grammarSaved.grammarPractice.attempts.every(a=>a.nextDueAt===grammarAttempt.nextDueAt))
+  assert.equal(grammarSaved.articlePractice.attempts.length,4)
+  assert.equal(grammarSaved.cards[0].dueAt,aliasCard.dueAt)
+  assert.equal((await request('/api/progress',null,other.cookie)).body.progress,null,'grammar is private to its account')
   const savedAliases=(await request('/api/progress',null,learner.cookie)).body.progress.cards[0]
   assert.equal(savedAliases.pluralUpdatedAt,aliasCard.pluralUpdatedAt)
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)

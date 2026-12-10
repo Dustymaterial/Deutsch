@@ -1,5 +1,6 @@
 import { grammarBackupFields } from './grammarBackup'
-import type { GrammarProgress } from './grammarProgress.mjs'
+import { GRAMMAR_STORAGE_KEY, emptyGrammarProgress, isGrammarProgress, type GrammarProgress } from './grammarProgress.mjs'
+import { GRAMMAR_CHANGED_EVENT, readGrammarProgress, storeGrammarProgress } from './grammarJournalStorage'
 import { ARTICLE_STORAGE_KEY, emptyArticleProgress, isArticleProgress, type ArticleAttempt, type ArticleProgress } from './articleProgress.mjs'
 import { readArticleProgress, storeArticleProgress, storeArticleAttempt } from './articleStorage'
 import { useOfflineVoice } from './offlineVoiceContext'
@@ -235,7 +236,8 @@ const isAccountProgress = (value: unknown): value is AccountProgress =>
       Array.isArray(value.cards) &&
       value.cards.every(isDeckCard) &&
       'studyPlan' in value &&
-      isStudyPlan(value.studyPlan) && (!('articlePractice' in value) || isArticleProgress(value.articlePractice)),
+      isStudyPlan(value.studyPlan) && (!('articlePractice' in value) || isArticleProgress(value.articlePractice)) &&
+      (!('grammarPractice' in value) || isGrammarProgress(value.grammarPractice)),
   )
 
 type CloudProgress = AccountProgress & {
@@ -1233,6 +1235,14 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   const [studyPlan, setStudyPlan] = useState(loadedStudyPlan.plan)
   const [loadedArticles] = useState(() => { try { return { value: readArticleProgress(), warning: null } } catch (error) { return { value: emptyArticleProgress(), warning: error instanceof Error ? error.message : 'Article progress could not be read.' } } })
   const [articlePractice, setArticlePractice] = useState(loadedArticles.value)
+  const [grammarPractice, setGrammarPractice] = useState(() => { try { return readGrammarProgress() } catch { return emptyGrammarProgress() } })
+  useEffect(() => {
+    const refresh = () => { try { setGrammarPractice(readGrammarProgress()) } catch { /* Preserve raw bytes; the next sync or practice read reports the error. */ } }
+    const onStorage = (event: StorageEvent) => { if (event.key === GRAMMAR_STORAGE_KEY || event.key === null) refresh() }
+    window.addEventListener(GRAMMAR_CHANGED_EVENT, refresh)
+    window.addEventListener('storage', onStorage)
+    return () => { window.removeEventListener(GRAMMAR_CHANGED_EVENT, refresh); window.removeEventListener('storage', onStorage) }
+  }, [])
 
   const [canSave, setCanSave] = useState(loaded.canSave)
   const [storageWarning, setStorageWarning] = useState(loaded.warning)
@@ -1651,7 +1661,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
         ? true
         : !Number.isFinite(localPlanDate) && !remote.studyPlanUpdatedAt && hasSavedLocalPlan
       const merged = mergeAccountProgress(
-        { cards: local.cards, studyPlan: local.studyPlan, articlePractice: readArticleProgress() },
+        { cards: local.cards, studyPlan: local.studyPlan, articlePractice: readArticleProgress(), grammarPractice: readGrammarProgress() },
         remote,
         preferLocalPlan,
       )
@@ -1666,12 +1676,14 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       try {
         setCards(await mergeStoredAccountDeck(localProgressRef.current.cards, merged.cards, undefined, () => active && accountIdentity.current === accountEmail))
         setArticlePractice(await storeArticleProgress(merged.articlePractice ?? emptyArticleProgress(), () => active && accountIdentity.current === accountEmail))
+        setGrammarPractice(await storeGrammarProgress(merged.grammarPractice ?? emptyGrammarProgress(), () => active && accountIdentity.current === accountEmail))
         localStorage.setItem(STUDY_PLAN_STORAGE_KEY, JSON.stringify(merged.studyPlan))
         localStorage.setItem(LOCAL_STUDY_PLAN_UPDATED_AT_KEY, mergedPlanUpdatedAt)
         localStorage.setItem(LOCAL_PROGRESS_UPDATED_AT_KEY, nowIso())
         setSavingError(null)
-      } catch {
+      } catch (error) {
         setSavingError('Cloud progress loaded, but could not be saved to this device.')
+        throw error
       }
     }
 
@@ -1714,6 +1726,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
             cards,
             studyPlan,
             articlePractice,
+            grammarPractice: readGrammarProgress(),
             studyPlanUpdatedAt,
             expectedRevision: accountRevision.current,
           }),
@@ -1742,23 +1755,28 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
             ? localPlanDate > Date.parse(remotePlanUpdatedAt)
             : false
           const merged = mergeAccountProgress(
-            { cards, studyPlan, articlePractice: readArticleProgress() },
+            { cards, studyPlan, articlePractice: readArticleProgress(), grammarPractice: readGrammarProgress() },
             remote,
             preferLocalPlan,
           )
           const mergedPlanUpdatedAt = preferLocalPlan
             ? localPlanUpdatedAt ?? nowIso()
             : remotePlanUpdatedAt
-          setStudyPlan(merged.studyPlan)
           accountRevision.current = latestBody.revision
           try {
-            setCards(await mergeStoredAccountDeck(localProgressRef.current.cards, merged.cards, undefined, () => !controller.signal.aborted && accountIdentity.current === accountEmail))
-            setArticlePractice(await storeArticleProgress(merged.articlePractice ?? emptyArticleProgress(), () => !controller.signal.aborted && accountIdentity.current === accountEmail))
+            const committedCards = await mergeStoredAccountDeck(localProgressRef.current.cards, merged.cards, undefined, () => !controller.signal.aborted && accountIdentity.current === accountEmail)
+            const committedArticles = await storeArticleProgress(merged.articlePractice ?? emptyArticleProgress(), () => !controller.signal.aborted && accountIdentity.current === accountEmail)
+            const committedGrammar = await storeGrammarProgress(merged.grammarPractice ?? emptyGrammarProgress(), () => !controller.signal.aborted && accountIdentity.current === accountEmail)
+            setCards(committedCards)
+            setArticlePractice(committedArticles)
+            setGrammarPractice(committedGrammar)
+            setStudyPlan(merged.studyPlan)
             localStorage.setItem(STUDY_PLAN_STORAGE_KEY, JSON.stringify(merged.studyPlan))
             localStorage.setItem(LOCAL_STUDY_PLAN_UPDATED_AT_KEY, mergedPlanUpdatedAt)
             localStorage.setItem(LOCAL_PROGRESS_UPDATED_AT_KEY, nowIso())
-          } catch {
+          } catch (error) {
             setSavingError('Cloud progress was merged, but could not be saved to this device.')
+            throw error
           }
           setAccountSyncStatus('Merged progress from another device.')
           return
@@ -1781,7 +1799,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [accountEmail, accountSyncReady, canSave, cards, studyPlan, studyPlanWarning, articlePractice])
+  }, [accountEmail, accountSyncReady, canSave, cards, studyPlan, studyPlanWarning, articlePractice, grammarPractice])
 
   const queue = useMemo(() => {
     const sessionSet = new Set(sessionIds)
@@ -2171,7 +2189,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       catch (failure) { showToast(`Vocabulary imported, but article progress could not be saved: ${failure instanceof Error ? failure.message : 'Try again.'}`, 'error'); return }
     }
     if (grammarHistory) {
-      try { const { storeGrammarProgress } = await import('./grammarStorage'); await storeGrammarProgress(grammarHistory) }
+      try { await storeGrammarProgress(grammarHistory) }
       catch (failure) { showToast(`Vocabulary imported, but grammar progress could not be saved: ${failure instanceof Error ? failure.message : 'Try again.'}`, 'error'); return }
     }
     const itemLabel = kind === 'vocabulary'

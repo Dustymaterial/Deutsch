@@ -1,3 +1,4 @@
+import { mergeGrammarProgress, type GrammarProgress } from './grammarProgress.mjs'
 import { mergeArticleProgress, type ArticleProgress } from './articleProgress.mjs'
 import type { Card } from './deckImport'
 import { resetReviewProgress, scheduleReview, type ReviewEvent } from './scheduler.ts'
@@ -7,6 +8,7 @@ import { mergeWordActivity } from './activity.ts'
 export type AccountProgress = {
   cards: Card[]
   studyPlan: StudyPlan
+  grammarPractice?: GrammarProgress
   articlePractice?: ArticleProgress
 }
 
@@ -126,6 +128,7 @@ export const mergeAccountProgress = (
   preferLocalPlan: boolean,
 ): AccountProgress => ({
   cards: mergeAccountCards(local.cards, remote.cards),
+  ...((local.grammarPractice || remote.grammarPractice) ? { grammarPractice: mergeGrammarProgress(local.grammarPractice, remote.grammarPractice) } : {}),
   studyPlan: preferLocalPlan ? local.studyPlan : remote.studyPlan,
   ...((local.articlePractice || remote.articlePractice) ? { articlePractice: mergeArticleProgress(local.articlePractice, remote.articlePractice) } : {}),
 })

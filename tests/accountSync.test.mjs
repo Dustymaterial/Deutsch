@@ -180,3 +180,15 @@ test('explicitly saved plural metadata survives a later review on an older devic
  assert.equal(merged.pluralUpdatedAt,local.pluralUpdatedAt)
  assert.equal(merged.lastReviewedAt,remote.lastReviewedAt)
 })
+
+test('grammar sync merges immutable journals without rewriting dates or unrelated reviews',()=>{
+ const attempt={id:'device-a',key:'verb-production:v1:schlafen-bis-sechs-v1:jamal',skill:'verb-conjugation',format:'production',at:'2026-12-10T12:00:00Z',correct:false,assisted:true,response:'schlaft',help:['subject-step'],nextDueAt:'2026-12-10T12:10:00Z'}
+ const local={cards:[card()],studyPlan:{},grammarPractice:{version:1,attempts:[attempt]}}
+ const remote={cards:[card()],studyPlan:{},grammarPractice:{version:1,attempts:[{...attempt,id:'device-b'}]}}
+ const merged=mergeAccountProgress(local,remote,true)
+ assert.equal(merged.grammarPractice.attempts.length,2)
+ assert.ok(merged.grammarPractice.attempts.every(a=>a.nextDueAt===attempt.nextDueAt))
+ assert.deepEqual(mergeAccountProgress(local,{cards:[],studyPlan:{}},true).grammarPractice,local.grammarPractice)
+ assert.deepEqual(mergeAccountProgress({cards:[],studyPlan:{}},remote,true).grammarPractice,remote.grammarPractice)
+ assert.throws(()=>mergeAccountProgress(local,{...remote,grammarPractice:{version:1,attempts:[{...attempt,response:'conflicting'}]}},true),/conflicting/)
+})

@@ -1,12 +1,11 @@
-import {GRAMMAR_STORAGE_KEY,parseGrammarProgress,isGrammarAttempt,mergeGrammarProgress,type GrammarAttempt,type GrammarProgress} from './grammarProgress.mjs'
+import {isGrammarAttempt,mergeGrammarProgress,type GrammarAttempt,type GrammarProgress} from './grammarProgress.mjs'
 import {stampGrammarAttempt} from './grammarScheduling.mjs'
-import {withDeckWriteLock} from './deckStorage.ts'
+import {updateGrammar} from './grammarJournalStorage.ts'
+export {readGrammarProgress,readGrammarRecoveryData,storeGrammarProgress} from './grammarJournalStorage.ts'
 import {subjectQuestion,gradeSubjectQuestion} from './subjectQuestions.ts'
 import {verbProductionQuestion,gradeVerbProduction} from './verbProductionQuestions.ts'
 import {verbScaffold,type VerbScaffoldState} from './verbScaffolding.ts'
 
-export function readGrammarProgress():GrammarProgress{return parseGrammarProgress(localStorage.getItem(GRAMMAR_STORAGE_KEY))}
-export function readGrammarRecoveryData():string|null{return localStorage.getItem(GRAMMAR_STORAGE_KEY)}
 function outcome(key:string,response:string){
  const question=subjectQuestion(key)??verbProductionQuestion(key)
  const feedback=subjectQuestion(key)?gradeSubjectQuestion(key,response):gradeVerbProduction(key,response)
@@ -23,20 +22,6 @@ function checkAttempt(attempt:GrammarAttempt){
   const grade=scaffold&&gradeSubjectQuestion(scaffold.prompt.key,check.response)
   if(!grade||grade.correct!==check.correct)throw new Error('This subject observation does not match its question.')
  }
-}
-async function updateGrammar(makeNext:(current:GrammarProgress)=>GrammarProgress,shouldCommit:()=>boolean):Promise<GrammarProgress>{
- return withDeckWriteLock(()=>{
-  if(!shouldCommit())throw new DOMException('Account changed.','AbortError')
-  const raw=localStorage.getItem(GRAMMAR_STORAGE_KEY),next=makeNext(parseGrammarProgress(raw))
-  if(!shouldCommit())throw new DOMException('Account changed.','AbortError')
-  const serialized=JSON.stringify(next)
-  if(serialized!==raw)localStorage.setItem(GRAMMAR_STORAGE_KEY,serialized)
-  return next
- })
-}
-export async function storeGrammarProgress(incoming:GrammarProgress,shouldCommit=()=>true):Promise<GrammarProgress>{
- const snapshot=structuredClone(incoming)
- return updateGrammar(current=>mergeGrammarProgress(current,snapshot),shouldCommit)
 }
 export async function storeGrammarAttempt(attempt:GrammarAttempt,shouldCommit=()=>true):Promise<GrammarProgress>{
  const snapshot=structuredClone(attempt)

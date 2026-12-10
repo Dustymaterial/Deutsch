@@ -94,7 +94,7 @@ An optional **offline German voice preview** is available through App settings o
 ## Local data and privacy
 
 - **Local study:** core practice requires no account. Offline study is available after the app and vocabulary have been cached during an online visit. Concurrent tabs preserve changes to different words; conflicting edits to one word require a refresh. Failed persistence keeps the study action pending.
-- **Optional sync:** an account synchronizes vocabulary, goals and article attempts across devices. New accounts require email verification; password recovery uses time-limited codes. Sync and community services require a connection.
+- **Optional sync:** an account synchronizes vocabulary, goals, article attempts and the independent grammar journal across devices. New accounts require email verification; password recovery uses time-limited codes. Sync and community services require a connection.
 - **Data recovery:** backups preserve vocabulary review state, article attempts and the independent grammar journal. Imports are additive by default. Each article and grammar journal currently holds up to 10,000 attempts and is never silently trimmed. Clearing browser data can remove local progress, so external backups remain necessary.
 - **Message handling:** private and group messages reside on the account server and are never sent to an AI or translation service. Word lookup runs locally; external dictionary links open only on request.
 - **Device storage:** recent chat copies can be stale and accessible to other people using the same browser profile. **Save recent chats on this device** can be disabled in companion tools. Signing out or changing accounts clears saved chat copies and pending messages.
