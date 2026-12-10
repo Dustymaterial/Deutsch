@@ -6,7 +6,7 @@ import {articleExplorationNouns,articleScenario,articleScenarios} from '../src/a
 import {articlePluralExamples} from '../src/articlePluralExamples.ts'
 import {articleForm} from '../src/articleForms.ts'
 test('every scenario uses the authored noun/case context and reconstructs its highlighted phrase exactly',()=>{
- const all=articleScenarios(),expected=articleNouns.reduce((count,noun)=>count+(noun.nominative.length+noun.accusative.length)*2,0)
+ const all=articleScenarios().filter(s=>s.grammaticalCase!=='Dativ'),expected=articleNouns.reduce((count,noun)=>count+(noun.nominative.length+noun.accusative.length)*2,0)
  assert.equal(all.length,expected*2);assert.equal(new Set(all.map(s=>s.key)).size,all.length)
  assert.equal(articleExplorationNouns().length,18)
  for(const scenario of all){
@@ -32,7 +32,7 @@ test('case contrasts retain lexical identity and show unchanged feminine/neuter 
 test('reference context and English article are explicit; unknown combinations never generate new sentences',()=>{
  const definite=articleScenario('hund','Nominativ','definite'),indefinite=articleScenario('hund','Nominativ','indefinite')
  assert.notEqual(definite.reference,indefinite.reference);assert.match(definite.en,/^The dog/);assert.match(indefinite.en,/^A dog/)
- for(const args of [['invented','Nominativ','definite'],['hund','Dativ','definite'],['hund','Nominativ','negative'],['hund','Nominativ','definite',99],['hund','Nominativ','definite',.5]])assert.equal(articleScenario(...args),null)
+ for(const args of [['invented','Nominativ','definite'],['hund','Genitiv','definite'],['hund','Nominativ','negative'],['hund','Nominativ','definite',99],['hund','Nominativ','definite',.5]])assert.equal(articleScenario(...args),null)
 })
 test('exploration returns independent copies and leaves original examples and scheduled task identities untouched',()=>{
  const source=JSON.stringify(articleNouns),practice=JSON.stringify(articlePool([],true,'mixed'))

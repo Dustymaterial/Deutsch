@@ -1,10 +1,11 @@
+import {extendedArticleTasks} from './articleExtensions.ts'
 import {articlePluralExamples} from './articlePluralExamples.ts'
 import {articleNouns} from './articleExamples.ts'
 import {articleForm,type NounArticle} from './articleForms.ts'
-export type ExplorationCase='Nominativ'|'Akkusativ'
+export type ExplorationCase='Nominativ'|'Akkusativ'|'Dativ'
 export type ExplorationNumber='singular'|'plural'
 export type ExplorationFamily='definite'|'indefinite'
-export type ArticleScenario={key:string;nounId:string;word:string;meaning:string;gender:NounArticle;grammaticalCase:ExplorationCase;family:ExplorationFamily;variant:number;number:ExplorationNumber;article:string;phrase:string;before:string;after:string;de:string;en:string;role:'subject'|'accusative object';roleHint:string;reference:string}
+export type ArticleScenario={key:string;nounId:string;word:string;meaning:string;gender:NounArticle;grammaticalCase:ExplorationCase;family:ExplorationFamily;variant:number;number:ExplorationNumber;article:string;phrase:string;before:string;after:string;de:string;en:string;role:'subject'|'accusative object'|'dative object';roleHint:string;reference:string}
 const cases=['Nominativ','Akkusativ'] as const
 const families=['definite','indefinite'] as const
 const scenarios=new Map<string,ArticleScenario>()
@@ -45,19 +46,31 @@ for(const noun of articleNouns){
   })
  }
 }
+for(const family of families)for(const task of extendedArticleTasks(family,'mein',['Dativ'])){
+ if(task.answerKind==='phrase'||!task.sentence||!task.translation||!task.roleHint)continue
+ const nounId=task.nounId.replace(/^article-/,''),noun=articleNouns.find(noun=>noun.id===nounId)
+ const number=task.number??'singular',variant=task.variant??0,marker=`___ ${task.word}`
+ if(!noun||!task.prompt.includes(marker))continue
+ const [before,after]=task.prompt.split(marker),article=task.expected==='—'?'':task.expected
+ const raw=article?`${article} ${task.word}`:task.word,phrase=before?raw:raw[0].toLocaleUpperCase('de-DE')+raw.slice(1)
+ const key=`explore:articles:v3:${nounId}:${number}:Dativ:${family}:${variant}`
+ scenarios.set(key,{key,nounId,word:task.word,meaning:task.meaning??noun.meaning,gender:noun.article,grammaticalCase:'Dativ',family,variant,number,article,phrase,before,after,de:task.sentence,en:task.translation,
+  role:'dative object',roleHint:task.roleHint,reference:family==='definite'?`The listener knows which ${task.meaning??noun.meaning} ${number==='plural'?'are':'is'} meant.`:`The ${number==='plural'?'plural nouns are':'noun is'} introduced without identifying ${number==='plural'?'them':'it'} to the listener.`})
+}
 export function articleExplorationNouns(){return articleNouns.map(({id,word,meaning,article})=>({id,word,meaning,article}))}
 export function articleScenario(nounId:string,grammaticalCase:string,family:string,variant=0,number:ExplorationNumber='singular'):ArticleScenario|null{
  if(number!=='singular'&&number!=='plural')return null
- const scenario=scenarios.get(number==='singular'?identity(nounId,grammaticalCase,family,variant):`explore:articles:v2:${nounId}:plural:${grammaticalCase}:${family}:${variant}`)
+ const scenario=scenarios.get(grammaticalCase==='Dativ'?`explore:articles:v3:${nounId}:${number}:Dativ:${family}:${variant}`:number==='singular'?identity(nounId,grammaticalCase,family,variant):`explore:articles:v2:${nounId}:plural:${grammaticalCase}:${family}:${variant}`)
  return scenario?{...scenario}:null
 }
 export function articleScenarios():ArticleScenario[]{return [...scenarios.values()].map(scenario=>({...scenario}))}
 
-export function articleExplorationContrast(nounId:string,family:string,number:ExplorationNumber='singular'){
+export function articleExplorationContrast(nounId:string,family:string,number:ExplorationNumber='singular',includeDative=false){
  const subject=articleScenario(nounId,'Nominativ',family,0,number),object=articleScenario(nounId,'Akkusativ',family,0,number)
  if(!subject||!object)return null
  const explanation=number==='plural'&&family==='indefinite'?'Indefinite plural uses no article here. The noun phrase still has different roles.'
-  :subject.article===object.article?'The article stays the same. The first noun phrase is a subject; the second is an Akkusativ object.'
+  :subject.article===object.article?'The article stays the same between Nominativ and Akkusativ. The noun phrase has different roles.'
   :`The article changes from ${subject.article} to ${object.article} as the noun phrase changes role.`
- return {nominative:subject.de,nominativeTarget:subject.phrase,accusative:object.de,accusativeTarget:object.phrase,explanation}
+ const dative=includeDative?articleScenario(nounId,'Dativ',family,0,number):null
+ return {...(dative?{dative:dative.de,dativeTarget:dative.phrase}:{}),nominative:subject.de,nominativeTarget:subject.phrase,accusative:object.de,accusativeTarget:object.phrase,explanation:explanation+(dative?` Dativ uses ${dative.phrase}.`:'')}
 }

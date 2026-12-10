@@ -12,8 +12,9 @@ export function ArticleExplorer({onPractice,initial}:{onPractice:(task:ArticleTa
  const [nounId,setNounId]=useState(initial?.nounId??'hund'),[grammaticalCase,setCase]=useState<ExplorationCase>(initial?.grammaticalCase??'Nominativ')
  const [family,setFamily]=useState<ExplorationFamily>(initial?.family??'definite')
  const [number,setNumber]=useState<ExplorationNumber>(initial?.number??'singular'),[comparing,setComparing]=useState(false)
- const scenario=articleScenario(nounId,grammaticalCase,family,0,number)!
- const contrast=articleExplorationContrast(nounId,family,number)
+ const scenario=articleScenario(nounId,grammaticalCase,family,0,number)
+ const dativeAvailable=!!articleScenario(nounId,'Dativ',family,0,number)
+ const contrast=articleExplorationContrast(nounId,family,number,grammaticalCase==='Dativ')
  const practice=explorationPractice(nounId,grammaticalCase,family,number)
  const relationships=articleRelationships(nounId,grammaticalCase,family,0,number)
  const [selectedRole,setSelectedRole]=useState<SentenceRole|'target'>('target')
@@ -29,7 +30,9 @@ export function ArticleExplorer({onPractice,initial}:{onPractice:(task:ArticleTa
   <div className="articles-topics" role="group" aria-label="Choose a case">
    <button type="button" aria-pressed={grammaticalCase==='Nominativ'} onClick={()=>setCase('Nominativ')}><strong>Nominativ</strong><span>The noun phrase is the subject.</span></button>
    <button type="button" aria-pressed={grammaticalCase==='Akkusativ'} onClick={()=>setCase('Akkusativ')}><strong>Akkusativ</strong><span>The noun phrase is an object.</span></button>
+   <button type="button" disabled={!dativeAvailable} aria-pressed={grammaticalCase==='Dativ'} onClick={()=>setCase('Dativ')}><strong>Dativ</strong><span>{dativeAvailable?'Explore verbs that take Dativ.':'No Dativ example for this selection.'}</span></button>
   </div>
+  {!scenario?<p role="status">No Dativ example for this noun and number. Choose another noun or case.</p>:<>
   <p className="article-explorer-status" role="status">{grammaticalCase}, {number}, {family}: {scenario.de}{active ? ` Highlighted ${active.label.toLowerCase()}: ${active.text}.` : ''}</p>
   <div className="deck-shell deck-shell-expanded articles-deck"><div className="card card-back card-back-3" aria-hidden="true"/><div className="card card-back card-back-2" aria-hidden="true"/>
    <article className="flashcard articles-card article-explorer-card">
@@ -44,5 +47,6 @@ export function ArticleExplorer({onPractice,initial}:{onPractice:(task:ArticleTa
     {practice&&<button type="button" className="primary-button" onClick={()=>onPractice(practice.task,{nounId,grammaticalCase,family,number})}>Practise an example</button>}
    </article>
   </div>
+  </>}
  </section>
 }

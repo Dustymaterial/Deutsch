@@ -90,3 +90,4 @@
 .article-role-choices strong,.article-role-choices span { display:block; }
 .article-role-choices strong { font-size:.85rem; }
 .article-role-choices span { margin-top:4px; }
+.article-explorer .articles-topics button:disabled { cursor:not-allowed; }

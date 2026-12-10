@@ -132,6 +132,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
   const solutionVisible = feedback?.correct || revealed || repaired
   return <section className="articles-workspace" aria-label="Articles practice">
     <div className="articles-heading"><h1 ref={heading} tabIndex={-1}>Articles</h1><button type="button" className="quiet-button" disabled={busy} onClick={onClose}>Back to study</button></div>
+    {exploring&&error&&<p role="alert">{error}</p>}
     {!queue ? <>
       <p className="articles-intro">Recall noun gender and use articles in sentences.</p>
       <div className="articles-topics" role="group" aria-label="Article practice">
@@ -142,8 +143,11 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
         </button>)}
       </div>
       {exploring ? <ArticleExplorer initial={exploreSelection} onPractice={(task,selection) => {
+        const practiceTrack = task.grammaticalCase==='Dativ'?'dative':'form'
+        const scopedTask = articlePool(cards,beginner,practiceTrack,stem).find(candidate=>candidate.key===task.key)
+        if(!scopedTask){setError('This example is unavailable. Choose another context.');return}
         setExploreSelection(selection)
-        setQueue([task]); setPosition(0); setResults([]); setCorrections(0); setComplete(false); setTrack('form'); setFocus(null)
+        setQueue([scopedTask]); setPosition(0); setResults([]); setCorrections(0); setComplete(false); setTrack(task.grammaticalCase==='Dativ'?'dative':'form'); setFocus(null)
         prepareQuestion(); setHelp(['contrast']); setContrastVisible(false)
       }}/> : <>
       <div className="articles-lesson"><p>{lessons[track]}</p></div>

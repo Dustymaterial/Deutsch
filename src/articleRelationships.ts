@@ -25,6 +25,7 @@ const authored:Record<string,AuthoredRoles>={
 }
 const labels:Record<SentenceRole,string>={subject:'Subject',verb:'Verb',object:'Akkusativ object'}
 export function articleRelationships(nounId:string,grammaticalCase:string,family:string,variant=0,number:ExplorationNumber='singular'){
+ if(grammaticalCase==='Dativ')return null
  const scenario=articleScenario(nounId,grammaticalCase,family,variant,number),record=Object.hasOwn(authored,nounId)?authored[nounId]:null
  if(!scenario||!record||!Number.isInteger(variant)||variant<0||variant>1)return null
  const targetRole:SentenceRole=grammaticalCase==='Nominativ'?'subject':'object'
