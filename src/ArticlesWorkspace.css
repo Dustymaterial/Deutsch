@@ -29,6 +29,9 @@
 .articles-card form { margin-top:auto; padding-top:24px; }
 .articles-input-label { display:block; margin-bottom:8px; font-weight:600; }
 .articles-card input { box-sizing:border-box; width:100%; border:1px solid #d5d5ce; border-radius:16px; padding:15px 18px; background:white; font:inherit; font-size:16px; color:var(--ink); }
+.article-memory-note { margin-top:24px; overflow-wrap:anywhere; }
+.article-memory-note textarea { box-sizing:border-box; width:100%; resize:vertical; border:1px solid #d5d5ce; border-radius:16px; padding:15px 18px; background:white; font:inherit; font-size:16px; color:var(--ink); }
+.article-memory-note .dialog-actions .primary-button { width:auto; }
 .articles-card .primary-button { width:100%; min-height:50px; font-size:1rem; }
 .articles-help { margin-top:20px; line-height:1.6; }
 .articles-choices { display:flex; flex-wrap:wrap; gap:10px; }
