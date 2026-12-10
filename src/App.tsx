@@ -1,3 +1,5 @@
+import type { GrammarSubmission } from './grammarStorage'
+import type { GrammarAttempt } from './grammarProgress.mjs'
 import { grammarBackupFields } from './grammarBackup'
 import { GRAMMAR_STORAGE_KEY, emptyGrammarProgress, isGrammarProgress, type GrammarProgress } from './grammarProgress.mjs'
 import { GRAMMAR_CHANGED_EVENT, readGrammarProgress, storeGrammarProgress } from './grammarJournalStorage'
@@ -281,7 +283,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
       {introduction && <h1>Welcome to Deutsch Deck</h1>}
       <section>
         <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles practises noun gender, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs offers subject-controlled sentence exploration and a present-tense reference.</p>
+        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles practises noun gender, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice.</p>
       </section>
       <section>
         <h2>Learning with others</h2>
@@ -1355,13 +1357,13 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     }
   }
   const deckMenu = useRef<HTMLDetailsElement>(null)
-  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : null)
+  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : loadedPause.resumeActivity === 'verbs' ? 'verbs' : null)
   const articlesOpen = grammarWorkspace === 'articles'
   const verbsOpen = grammarWorkspace === 'verbs'
   const grammarHistoryEntry = useRef<string | null>(null)
   const [struggledWith, setStruggledWith] = useState<RecallField[]>([])
   const [studyMode, setStudyMode] = useState<ReviewMode>(
-    loadedPause.resumeActivity && loadedPause.resumeActivity !== 'learn' && loadedPause.resumeActivity !== 'articles' ? loadedPause.resumeActivity : 'recall',
+    loadedPause.resumeActivity && loadedPause.resumeActivity !== 'learn' && loadedPause.resumeActivity !== 'articles' && loadedPause.resumeActivity !== 'verbs' ? loadedPause.resumeActivity : 'recall',
   )
   const [learnOpen, setLearnOpen] = useState(
     () => loadedPause.resumeActivity ? loadedPause.resumeActivity === 'learn'
@@ -2685,7 +2687,20 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <p>{dueFirstReviewCount ? `${dueFirstReviewCount} ${dueFirstReviewCount === 1 ? 'word is' : 'words are'} ready to review.` : `${nextFirstReviewCount} ${nextFirstReviewCount === 1 ? 'word is' : 'words are'} coming up for review.`}</p>
   </details>
 
-  const verbsWorkspace = <Suspense fallback={<p role="status">Opening Verbs…</p>}><VerbsWorkspace onClose={closeGrammar}/></Suspense>
+  const verbsWorkspace = <Suspense fallback={<p role="status">Opening Verbs…</p>}><VerbsWorkspace onClose={closeGrammar} progress={grammarPractice} onCopy={copyText}
+    onSubmit={async (submission: GrammarSubmission) => {
+      const identity = accountIdentity.current
+      const { commitGrammarAnswer } = await import('./grammarStorage')
+      return commitGrammarAnswer(submission, () => accountIdentity.current === identity)
+    }}
+    onRepair={async (attempt: GrammarAttempt) => {
+      const identity = accountIdentity.current
+      const { storeVerbRepair } = await import('./grammarStorage')
+      await storeVerbRepair(attempt, () => accountIdentity.current === identity)
+    }}
+    onAnswered={(id) => recordCompletedWord(`verbs:${id}`, 'verbs', true)}
+    onContinue={() => changePause((state) => startPendingPause(state, Date.now()))}
+  /></Suspense>
   const articleWorkspace = <Suspense fallback={<p role="status">Opening Articles…</p>}><ArticlesWorkspace
     cards={scopedCards} progress={articlePractice} onClose={closeGrammar}
     onSave={async (attempt: ArticleAttempt) => {
