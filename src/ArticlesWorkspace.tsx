@@ -20,6 +20,7 @@ import './ArticlesWorkspace.css'
 
 const tracks: { value: ArticleTrack; label: string; detail: string }[] = [
   { value:'gender', label:'Noun gender', detail:'Recall der, die or das for each noun.' },
+  { value:'reverse', label:'Noun and article', detail:'Recall your saved German noun from its meaning.' },
   { value:'case', label:'Sentence roles', detail:'Distinguish Nominativ and Akkusativ.' },
   { value:'reference', label:'Definite or indefinite', detail:'Introduce a noun or refer to an identified one.' },
   { value:'form', label:'Articles in sentences', detail:'Use article forms in context.' },
@@ -33,6 +34,7 @@ const tracks: { value: ArticleTrack; label: string; detail: string }[] = [
   { value:'mixed', label:'Mixed practice', detail:'Combine the skills across different questions.' },
 ]
 const lessons: Record<ArticleTrack,string> = {
+  reverse:'Type your saved noun with der, die or das. Nouns with known overlapping meanings are left out of this practice.',
   gender:'Learn the noun and article together: der Schlüssel. Gender belongs to the noun; its article form can change with case.',
   case:'Die Frau liest: die Frau is the nominative subject. Ich sehe die Frau: die Frau is an accusative object. The unchanged article does not mean the role is unchanged.',
   reference:'Da ist ein Hund. Der Hund schläft. Ein introduces a dog; der refers to that same, now identified dog.',
@@ -174,7 +176,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onSaveMnemo
           {focusLabel && <p>Focus: {focusLabel} <button type="button" className="quiet-button" onClick={() => setFocus(null)}>All questions</button></p>}
           <p><strong>{availability.due} due</strong> · {availability.unseen} new questions</p>
           {availability.nextDue !== null && <p>Next review: <time dateTime={new Date(availability.nextDue).toISOString()}>{new Date(availability.nextDue).toLocaleString()}</time></p>}
-          {availability.total === 0 && <p>No eligible nouns. Include the beginner set or add a noun with its article.</p>}
+          {availability.total === 0 && <p>{track==='reverse'?'No eligible personal nouns with distinct saved meanings and answers up to 60 characters.':'No eligible nouns. Include the beginner set or add a noun with its article.'}</p>}
           {availability.total > 0 && availability.due + availability.unseen === 0 && <p>Nothing due. You can practise ahead.</p>}
         </div>
         {error && <p role="alert">{error}</p>}
@@ -213,14 +215,14 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onSaveMnemo
             <h2 ref={promptHeading} tabIndex={-1} className={`articles-prompt${task.skill === 'reference' ? ' articles-context' : task.skill === 'gender' ? '' : ' articles-sentence'}`}>{task.prompt}</h2>
             {task.context && <p className="articles-meaning">{task.context}</p>}
             {task.basePhrase && <p className="articles-meaning" lang="de">Base form: {task.basePhrase}</p>}
-            {task.skill === 'gender' && <p className="articles-meaning">{task.meaning}</p>}
+            {task.skill === 'gender' && !task.reverse && <p className="articles-meaning">{task.meaning}</p>}
             {feedback ? <div ref={feedbackNode} className="articles-feedback" data-correct={feedback.correct || repaired} tabIndex={-1}>
               <strong role="status">{repaired ? 'Correction complete' : feedback.correct ? 'Correct' : 'Take another look'}</strong>
               <p className="articles-submitted">{repaired ? 'First answer' : 'Your answer'}: {feedback.response}{feedback.assisted ? ' · with help' : ''}</p>
               {repairOpen ? <ArticleRepair task={task} source={feedback} onSave={onSave} onBusyChange={setBusy}
                 onCancel={() => setRepairOpen(false)} onComplete={() => { setRepairOpen(false); setRepaired(true); setCorrections(value => value + 1) }}/> : <>
                 {solutionVisible && <>
-                  <p className="articles-answer">{task.skill === 'gender' ? `${task.expected} ${task.word}` : task.sentence ?? task.expected}</p>
+                  <p className="articles-answer">{task.skill === 'gender' && !task.reverse ? `${task.expected} ${task.word}` : task.sentence ?? task.expected}</p>
                   <p>{task.explanation}</p>
                   {feedback.correct && articleAnswerUsesVariant(task,feedback.response) && <p>Your form is also correct.</p>}
                   {task.translation && <p lang="en">{task.translation}</p>}

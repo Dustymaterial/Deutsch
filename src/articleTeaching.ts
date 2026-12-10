@@ -29,6 +29,7 @@ export type ArticleRepairStep = {
 // These are explicit guided checks, not diagnoses inferred from the original answer.
 export function articleRepairSteps(task: ArticleTask): ArticleRepairStep[] {
   const steps: ArticleRepairStep[] = []
+  if(task.reverse)return [{skill:'gender',question:'Recall the saved noun with its base article.',expected:task.expected,choices:task.answerOptions,explanation:task.explanation}]
   if ((task.skill === 'gender' || task.skill === 'form') && task.gender) steps.push({
     skill: 'gender', question: `What is the base article for ${task.word}?`, expected: task.gender,
     choices: ['der','die','das'], explanation: `${task.gender} ${task.word} is ${genderName(task.gender)}.`,
@@ -55,6 +56,7 @@ export function familyLabel(task:ArticleTask) {
     : task.family === 'definite' ? 'the definite article' : 'an indefinite article'
 }
 export function articleInstruction(task:ArticleTask) {
+  if(task.reverse)return 'Recall your saved German noun with its article'
   if (task.answerKind === 'contraction') return `Combine ${task.preposition} and the definite article into one word`
   if (task.skill === 'gender') return 'Recall the noun’s article'
   if (task.skill === 'case') return `Which case does ${task.word} take?`

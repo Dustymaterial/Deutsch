@@ -4,6 +4,7 @@ import { articleReviewState, type ArticleAttempt, type ArticleProgress } from '.
 const skillLabels = { gender:'Noun gender', case:'Sentence roles', reference:'Definite or indefinite', form:'Article forms' }
 const familyLabels = { definite:'definite', indefinite:'indefinite', negative:'kein', possessive:'possessive' }
 export function articleResultGroup(task: ArticleTask) {
+  if(task.reverse)return 'gender:production'
   return task.skill === 'form' && task.family ? `form:${task.family}` : task.skill
 }
 
@@ -14,7 +15,7 @@ export function articleOverview(pool: ArticleTask[], progress: ArticleProgress, 
   const groups = new Map<string, { id:string; label:string; unaided:number; helped:number; missed:number; recent:ArticleAttempt[] }>()
   for (const task of tasks.values()) {
     const id = articleResultGroup(task)
-    if (!groups.has(id)) groups.set(id, { id, label:task.skill === 'form' && task.family ? `Article forms: ${familyLabels[task.family]}` : skillLabels[task.skill], unaided:0, helped:0, missed:0, recent:[] })
+    if (!groups.has(id)) groups.set(id, { id, label:task.reverse ? 'Noun and article production' : task.skill === 'form' && task.family ? `Article forms: ${familyLabels[task.family]}` : skillLabels[task.skill], unaided:0, helped:0, missed:0, recent:[] })
   }
   for (const attempt of progress.attempts) {
     const task = tasks.get(attempt.key)

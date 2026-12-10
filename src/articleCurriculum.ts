@@ -1,4 +1,5 @@
 import {pluralPhraseTasks} from './articlePluralTasks.ts'
+import {meaningKeys} from './quizMeaning.ts'
 import { fixedPrepositionTasks, spatialPrepositionTasks, contractionTasks } from './articlePrepositions.ts'
 import { articleForm, type ArticleCase, type ArticleFamily, type NounArticle, type PossessiveStem } from './articleForms.ts'
 export { articleForm } from './articleForms.ts'
@@ -8,12 +9,13 @@ import type { Card } from './deckImport'
 import { getNounFormInfo } from './nounForms.ts'
 import { articleNouns, type ArticleNoun } from './articleExamples.ts'
 import { articleReviewState, type ArticleProgress, type ArticleSkill } from './articleProgress.mjs'
-export type ArticleTrack = ArticleSkill | 'mixed' | 'contrast' | 'dative' | 'negative' | 'possessive' | 'prepositions' | 'spatial' | 'contractions'
+export type ArticleTrack = ArticleSkill | 'reverse' | 'mixed' | 'contrast' | 'dative' | 'negative' | 'possessive' | 'prepositions' | 'spatial' | 'contractions'
 export type ArticleTask = {
   key: string; nounId: string; skill: ArticleSkill; word: string; prompt: string; expected: string
   explanation: string; sentence?: string; translation?: string; gender?: NounArticle; meaning?: string
   family?: ArticleFamily; grammaticalCase?: ArticleCase; stem?: PossessiveStem; accepted?: string[]; caseSensitive?: boolean; answerKind?: 'article' | 'phrase' | 'contraction'; answerOptions?: string[]; basePhrase?: string; caseOptions?: ArticleCase[]; plural?: string; card?: Card
   preposition?:string; context?:string; roleHint?: string; variant?: number; number?: 'singular' | 'plural'; contrast?: ArticleContrast
+  reverse?:boolean
 }
 export type ArticleContrast = {
   nominative: string; accusative: string; nominativeTarget: string; accusativeTarget: string; explanation: string; dative?: string; dativeTarget?: string
@@ -55,6 +57,23 @@ export function genderTasks(cards: Card[], beginner: boolean): ArticleTask[] {
       sentence:fill(noun.nominative[0].de,noun.article),translation:fill(noun.nominative[0].en,'the'),explanation:`${noun.article} ${noun.word} is ${genderName(noun.article)}. Learn the article with the noun.`})
   }
   return tasks
+}
+export function reverseGenderTasks(cards:Card[]):ArticleTask[] {
+  const personal=genderTasks(cards,false)
+  const owners=new Map<string,Set<string>>()
+  const lexical=(task:ArticleTask)=>JSON.stringify([task.word.normalize('NFC').toLocaleLowerCase('de-DE'),task.gender])
+  for(const task of personal)for(const key of meaningKeys(task.meaning ?? '')){
+    const entries=owners.get(key) ?? new Set<string>();entries.add(lexical(task));owners.set(key,entries)
+  }
+  return personal.filter(task=>{
+    const keys=meaningKeys(task.meaning ?? '')
+    return keys.size>0 && (task.meaning?.length ?? 0)<=1000 && `${task.gender} ${task.word}`.length<=60
+      && [...keys].every(key=>owners.get(key)?.size===1)
+  }).map((task):ArticleTask=>({...task,key:`gender:reverse:v1:${JSON.stringify([task.nounId,task.word,task.gender,task.meaning])}`,
+    reverse:true,prompt:task.meaning!,expected:`${task.gender} ${task.word}`,answerKind:'phrase',
+    answerOptions:['der','die','das'].map(article=>`${article} ${task.word}`),
+    explanation:`Your saved noun is ${task.gender} ${task.word}.`,
+  })).filter(task=>task.key.length<=2000)
 }
 export const caseTasks: ArticleTask[] = [
   { word:'Frau', prompt:'Die Frau liest.', translation:'The woman is reading.', expected:'Nominativ', explanation:'Die Frau is the subject: the person who is reading.' },
@@ -122,6 +141,7 @@ export const referenceTasks: ArticleTask[] = [
   {word:'Zeitung',prompt:'A newspaper was just introduced. Now refer to that same newspaper. Which article family fits?',expected:'definite',sentence:'Ich lese die Zeitung.',explanation:'Die refers back to the newspaper already introduced.'},
 ].map((task,i)=>({...task,key:`reference:v1:${i}`,nounId:`article-${nouns.find(noun => noun.word === task.word)?.id ?? task.word}`,skill:'reference'}))
 export function articlePool(cards:Card[], beginner:boolean, track:ArticleTrack, stem:PossessiveStem='mein') {
+  if(track==='reverse')return reverseGenderTasks(cards)
   const personal = genderTasks(cards,beginner)
   const prepositions = track === 'prepositions' ? fixedPrepositionTasks : track === 'spatial' ? spatialPrepositionTasks : track === 'contractions' ? contractionTasks : null
   if (prepositions) return prepositions.map(task => ({...task,nounId:personal.find(noun => noun.word === task.word && noun.gender === task.gender)?.nounId ?? task.nounId}))
