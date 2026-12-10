@@ -13,6 +13,8 @@ const submission=(id,extra={})=>({id,key,at:'2026-12-10T12:00:00.000Z',response:
 test('concurrent grammar answers merge under the shared lock and exact retries do not rewrite storage',async()=>{
  reset();await Promise.all(['a','b'].map(id=>commitGrammarAnswer(submission(id))))
  assert.equal(readGrammarProgress().attempts.length,2)
+ const dates=readGrammarProgress().attempts.map(attempt=>attempt.nextDueAt)
+ assert.equal(new Set(dates).size,1);assert.ok(Date.parse(dates[0])>Date.parse(submission('a').at))
  const before=writes;await commitGrammarAnswer(submission('a'));assert.equal(writes,before)
  await assert.rejects(commitGrammarAnswer(submission('a',{response:'schlaft'})),/conflicting/)
  assert.equal(readGrammarProgress().attempts.find(a=>a.id==='a').correct,true)

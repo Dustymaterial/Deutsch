@@ -1,4 +1,5 @@
 import {GRAMMAR_STORAGE_KEY,parseGrammarProgress,isGrammarAttempt,mergeGrammarProgress,type GrammarAttempt,type GrammarProgress} from './grammarProgress.mjs'
+import {stampGrammarAttempt} from './grammarScheduling.mjs'
 import {withDeckWriteLock} from './deckStorage.ts'
 import {subjectQuestion,gradeSubjectQuestion} from './subjectQuestions.ts'
 import {verbProductionQuestion,gradeVerbProduction} from './verbProductionQuestions.ts'
@@ -23,21 +24,24 @@ function checkAttempt(attempt:GrammarAttempt){
   if(!grade||grade.correct!==check.correct)throw new Error('This subject observation does not match its question.')
  }
 }
-export async function storeGrammarProgress(incoming:GrammarProgress,shouldCommit=()=>true):Promise<GrammarProgress>{
- const snapshot=structuredClone(incoming)
+async function updateGrammar(makeNext:(current:GrammarProgress)=>GrammarProgress,shouldCommit:()=>boolean):Promise<GrammarProgress>{
  return withDeckWriteLock(()=>{
   if(!shouldCommit())throw new DOMException('Account changed.','AbortError')
-  const raw=localStorage.getItem(GRAMMAR_STORAGE_KEY),next=mergeGrammarProgress(parseGrammarProgress(raw),snapshot)
+  const raw=localStorage.getItem(GRAMMAR_STORAGE_KEY),next=makeNext(parseGrammarProgress(raw))
   if(!shouldCommit())throw new DOMException('Account changed.','AbortError')
   const serialized=JSON.stringify(next)
   if(serialized!==raw)localStorage.setItem(GRAMMAR_STORAGE_KEY,serialized)
   return next
  })
 }
+export async function storeGrammarProgress(incoming:GrammarProgress,shouldCommit=()=>true):Promise<GrammarProgress>{
+ const snapshot=structuredClone(incoming)
+ return updateGrammar(current=>mergeGrammarProgress(current,snapshot),shouldCommit)
+}
 export async function storeGrammarAttempt(attempt:GrammarAttempt,shouldCommit=()=>true):Promise<GrammarProgress>{
  const snapshot=structuredClone(attempt)
  checkAttempt(snapshot)
- return storeGrammarProgress({version:1,attempts:[snapshot]},shouldCommit)
+ return updateGrammar(current=>mergeGrammarProgress(current,{version:1,attempts:[stampGrammarAttempt(current,snapshot)]}),shouldCommit)
 }
 export type GrammarSubmission={id:string;key:string;at:string;response:string;scaffold?:VerbScaffoldState}
 // Callers retain this exact submission for retries. Nothing publishes feedback before the durable write.
