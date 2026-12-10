@@ -1,4 +1,5 @@
 import { isGrammarProgress, mergeGrammarProgress } from '../src/grammarProgress.mjs'
+import { isArticleMnemonicSafe, mergeArticleMnemonic } from '../src/articleMnemonic.mjs'
 import { isArticleProgress, mergeArticleProgress } from '../src/articleProgress.mjs'
 import { createOptionalVoiceRouter } from './optionalVoice.js'
 import bcrypt from 'bcryptjs'
@@ -62,6 +63,7 @@ const reviewSchema = z.object({
 }).passthrough()
 
 const cardSchema = z.object({
+  articleMnemonic: z.unknown().refine(isArticleMnemonicSafe, 'Invalid article memory note.').optional(),
   id: z.string().min(1).max(200),
   prompt: z.string().max(500),
   article: z.string().max(50).optional(),
@@ -579,7 +581,12 @@ app.put('/api/progress', requireUser, async (req, res) => {
       : { revision: expectedRevision }),
   }
   try {
-    const existing = (result.data.articlePractice || result.data.grammarPractice) ? await progress.findOne({ userId: req.accountUser._id.toString() }) : null
+    const existing = await progress.findOne({ userId: req.accountUser._id.toString() })
+    const savedCards = new Map((existing?.cards ?? []).map(card=>[card.id,card]))
+    const cards = result.data.cards.map(card=>{
+      const note = mergeArticleMnemonic(savedCards.get(card.id)?.articleMnemonic,card.articleMnemonic)
+      return note ? {...card,articleMnemonic:note} : card
+    })
     let articlePractice
     try { if (result.data.articlePractice) articlePractice = mergeArticleProgress(existing?.articlePractice, result.data.articlePractice) }
     catch { return res.status(400).json({ error: 'Article history could not be merged safely.' }) }
@@ -590,7 +597,7 @@ app.put('/api/progress', requireUser, async (req, res) => {
       filter,
       {
         $set: {
-          cards: result.data.cards,
+          cards,
           ...(articlePractice ? { articlePractice } : {}),
           ...(grammarPractice ? { grammarPractice } : {}),
           studyPlan: result.data.studyPlan,

@@ -1,4 +1,6 @@
 import {PrepositionExplorer} from './PrepositionExplorer'
+import {ArticleMemoryNote} from './ArticleMemoryNote'
+import {articleMnemonicText} from './articleMnemonic.mjs'
 import {ArticleExplorer,type ArticleExploreSelection} from './ArticleExplorer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Card } from './deckImport'
@@ -44,8 +46,9 @@ const lessons: Record<ArticleTrack,string> = {
   contractions:'Combine a preposition and an unaccented definite article: in dem → im, in das → ins, zu der → zur. Expanded forms can have other uses; these questions ask for the contraction.',
   mixed:'Combine noun gender, number, sentence role and article family. Ask for help whenever you need a reminder.',
 }
-export default function ArticlesWorkspace({ cards, progress, onSave, onClose, onAnswered, onContinue }: {
+export default function ArticlesWorkspace({ cards, progress, onSave, onSaveMnemonic, onClose, onAnswered, onContinue }: {
   cards: Card[]; progress: ArticleProgress; onSave: (attempt: ArticleAttempt) => Promise<void>
+  onSaveMnemonic:(card:Card,text:string)=>Promise<void>
   onClose: () => void; onAnswered: (id: string) => void; onContinue: () => void
 }) {
   const [now, setNow] = useState(Date.now)
@@ -77,6 +80,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
   const promptHeading = useRef<HTMLHeadingElement>(null)
   const pool = useMemo(() => articlePool(cards, beginner, track, stem), [cards, beginner, track, stem])
   const task = queue?.[position]
+  const personalCard = task?.skill === 'gender' ? cards.find(card=>card.id===task.card?.id && card.prompt===task.card.prompt && card.article===task.gender && card.meaning===task.meaning) : undefined
   const identity = task?.key
   const hints = task ? articleHints(task) : []
   const nextHint = hints.find(hint => !help.includes(hint.id))
@@ -222,12 +226,13 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
                   {task.translation && <p lang="en">{task.translation}</p>}
                   {task.skill === 'gender' && task.card && <><NounPlural card={task.card}/><p lang="de">{task.card.example}</p>{task.card.translation && <p>{task.card.translation}</p>}<WordAudio card={task.card}/></>}
                   {task.skill === 'gender' && !task.card && task.plural && <p>Plural: {task.plural}</p>}
+                  {personalCard && <ArticleMemoryNote key={task.key} card={personalCard} onSave={onSaveMnemonic} onBusyChange={setBusy}/>}
                   {task.contrast && <details className="articles-comparison"><summary>Compare sentences</summary><ArticleContrast contrast={task.contrast}/></details>}
                 </>}
                 {!feedback.correct && !repaired && articleRepairSteps(task).length > 0 && <button className="primary-button" type="button" onClick={() => setRepairOpen(true)}>Work through it</button>}
                 {!solutionVisible && <button className="quiet-button" type="button" onClick={() => setRevealed(true)}>Show answer</button>}
                 <p className="articles-due">Next article review: {new Date(articleReviewState(progress, task.key).due).toLocaleString()}</p>
-                <button type="button" className={solutionVisible ? 'primary-button' : 'quiet-button'} onClick={next}>{position + 1 === queue.length ? 'Finish session' : 'Next question'}</button>
+                <button type="button" disabled={busy} className={solutionVisible ? 'primary-button' : 'quiet-button'} onClick={next}>{position + 1 === queue.length ? 'Finish session' : 'Next question'}</button>
               </>}
             </div> : <form onSubmit={event => { event.preventDefault(); void submit() }}>
               <label htmlFor="article-answer" className="articles-input-label">{articleAnswerLabel(task)}</label>
@@ -235,6 +240,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
               {error && <p role="alert">{error}</p>}
               <button type="submit" className="primary-button" disabled={busy || !answer.trim()}>{busy ? 'Saving…' : 'Check answer'}</button>
               {help.some(id => id !== 'contrast') && <div className="articles-help" aria-live="polite">
+                {help.includes('gender') && personalCard && articleMnemonicText(personalCard) && <div><strong>Your memory note</strong><p>{articleMnemonicText(personalCard)}</p></div>}
                 {hints.filter(hint => help.includes(hint.id)).map(hint => hint.id === 'reference' ? <div key={hint.id}>{task.preposition && <PrepositionReference open/>}<ArticleReference open family={task.family} stem={task.stem}/></div> : hint.id === 'choices' ? <div key={hint.id} className="articles-choices" role="group" aria-label="Guided answers">
                   {articleChoices(task).map(value => <button type="button" key={value} disabled={busy} onClick={() => { setAnswer(value); void submit(value, [...new Set<ArticleHelp>([...help, 'choices'])]) }}>{articleChoiceLabel(value)}</button>)}
                 </div> : <div key={hint.id}><p>{hint.text}</p>{hint.source && <p><a href={hint.source} target="_blank" rel="noreferrer">Grammar source</a>{hint.lexicalSource && <> · <a href={hint.lexicalSource} target="_blank" rel="noreferrer">Word source</a></>}</p>}</div>)}

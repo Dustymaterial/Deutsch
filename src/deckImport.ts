@@ -1,10 +1,12 @@
 import { isGrammarProgress, type GrammarProgress } from './grammarProgress.mjs'
+import { isArticleMnemonicSafe, type ArticleMnemonic } from './articleMnemonic.mjs'
 import { isArticleProgress, type ArticleProgress } from './articleProgress.mjs'
 import { validAcceptedAnswers } from './productionQuiz.ts'
 import type { Rating, RecallField, ReviewEvent } from './scheduler'
 import { isWordActivity, type WordActivity } from './activity.ts'
 
 export type Card = {
+  articleMnemonic?: ArticleMnemonic
   id: string
   prompt: string
   article?: string
@@ -98,6 +100,7 @@ export const isDeckCard = (value: unknown): value is Card => {
     (card.article === undefined || typeof card.article === 'string') &&
     (card.pluralUpdatedAt === undefined || (typeof card.pluralUpdatedAt === 'string' && Number.isFinite(Date.parse(card.pluralUpdatedAt)))) &&
     typeof card.meaning === 'string' &&
+    (card.articleMnemonic === undefined || isArticleMnemonicSafe(card.articleMnemonic)) &&
     (card.plural === undefined || typeof card.plural === 'string') &&
     (card.acceptedAnswers === undefined || validAcceptedAnswers(card.acceptedAnswers, card.category ?? '')) &&
     (card.acceptedAnswersUpdatedAt === undefined || (typeof card.acceptedAnswersUpdatedAt === 'string' && Number.isFinite(Date.parse(card.acceptedAnswersUpdatedAt)))) &&

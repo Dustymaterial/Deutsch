@@ -1,4 +1,5 @@
 import { mergeGrammarProgress, type GrammarProgress } from './grammarProgress.mjs'
+import { mergeArticleMnemonic } from './articleMnemonic.mjs'
 import { mergeArticleProgress, type ArticleProgress } from './articleProgress.mjs'
 import type { Card } from './deckImport'
 import { resetReviewProgress, scheduleReview, type ReviewEvent } from './scheduler.ts'
@@ -70,6 +71,7 @@ const mergeCard = (local: Card, remote: Card): Card => {
       .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0]
   const merged: Card = {
     ...latest,
+    ...((local.articleMnemonic || remote.articleMnemonic) ? {articleMnemonic:mergeArticleMnemonic(local.articleMnemonic,remote.articleMnemonic)} : {}),
     ...(pluralSource ? { plural: pluralSource.plural, pluralUpdatedAt: pluralSource.pluralUpdatedAt } : {}),
     ...(answersSource ? { acceptedAnswers: answersSource.acceptedAnswers ?? [], acceptedAnswersUpdatedAt: answersSource.acceptedAnswersUpdatedAt } : {}),
     activity: mergeWordActivity(local, remote),

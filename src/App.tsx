@@ -1,4 +1,5 @@
 import type { GrammarSubmission } from './grammarStorage'
+import {withArticleMnemonic,mnemonicWord} from './articleMnemonic.mjs'
 import type { GrammarAttempt } from './grammarProgress.mjs'
 import { grammarBackupFields } from './grammarBackup'
 import { GRAMMAR_STORAGE_KEY, emptyGrammarProgress, isGrammarProgress, type GrammarProgress } from './grammarProgress.mjs'
@@ -283,7 +284,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
       {introduction && <h1>Welcome to Deutsch Deck</h1>}
       <section>
         <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints and practice in noun gender, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice.</p>
+        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints, private memory notes and practice in noun gender, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice.</p>
       </section>
       <section>
         <h2>Learning with others</h2>
@@ -2703,6 +2704,12 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   /></Suspense>
   const articleWorkspace = <Suspense fallback={<p role="status">Opening Articles…</p>}><ArticlesWorkspace
     cards={scopedCards} progress={articlePractice} onClose={closeGrammar}
+    onSaveMnemonic={async (original,text)=>{
+      const current=cards.find(card=>card.id===original.id)
+      if(!current || current.category!=='noun' || mnemonicWord(current)!==mnemonicWord(original) || current.article!==original.article || current.meaning!==original.meaning || JSON.stringify(current.articleMnemonic)!==JSON.stringify(original.articleMnemonic)) throw new Error('This word or memory note changed. Cancel and reopen the note before saving.')
+      const next=withArticleMnemonic(current,text,nowIso())
+      if(!await saveDeck(cards.map(card=>card.id===current.id?next:card),'Your memory note could not be saved. Try again.')) throw new Error('Your memory note could not be saved. Try again.')
+    }}
     onSave={async (attempt: ArticleAttempt) => {
       const identity = accountIdentity.current
       const committed = await storeArticleAttempt(attempt, () => accountIdentity.current === identity)

@@ -298,6 +298,8 @@ try {
   }
   assert.equal(await putAliases({...aliasPayload,cards:[{...aliasCard,pluralUpdatedAt:'invalid'}]}),400)
   assert.equal(await putAliases({...aliasPayload,cards:[{...aliasCard,acceptedAnswersUpdatedAt:'invalid'}]}),400)
+  const memoryNote={text:'My own cue',word:'Wohnung',article:'die',meaning:'apartment',updatedAt:'2026-12-10T12:00:00.000Z'}
+  for(const bad of [{...memoryNote,text:'x'.repeat(241)},{...memoryNote,updatedAt:'invalid'},{...memoryNote,extra:true}])assert.equal(await putAliases({...aliasPayload,cards:[{...aliasCard,articleMnemonic:bad}]}),400)
   assert.equal(await putAliases(aliasPayload),200)
   const articleAttempt={id:'article-attempt-1',key:'gender:test',nounId:'noun',skill:'gender',at:'2026-01-01T12:00:00.000Z',correct:true,assisted:false,response:'der'}
   assert.equal(await putAliases({...aliasPayload,expectedRevision:1,articlePractice:{version:1,attempts:[{...articleAttempt,assisted:'false'}]}}),400)
@@ -359,6 +361,14 @@ try {
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)
   assert.deepEqual(savedAliases.acceptedAnswers,['das Appartement'])
   assert.equal(savedAliases.reviewHistory.length,0)
+  const noteBase=(await request('/api/progress',null,learner.cookie)).body
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:noteBase.revision,cards:[{...aliasCard,articleMnemonic:memoryNote}]}),200)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:noteBase.revision+1}),200,'legacy omission preserves private note')
+  assert.deepEqual((await request('/api/progress',null,learner.cookie)).body.progress.cards[0].articleMnemonic,memoryNote)
+  const clearNote={...memoryNote,text:'',updatedAt:'2026-12-11T12:00:00.000Z'}
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:noteBase.revision+2,cards:[{...aliasCard,articleMnemonic:clearNote}]}),200)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:noteBase.revision+3,cards:[{...aliasCard,articleMnemonic:memoryNote}]}),200)
+  assert.deepEqual((await request('/api/progress',null,learner.cookie)).body.progress.cards[0].articleMnemonic,clearNote,'stale notes cannot undo explicit clears')
   records.progress=records.progress.filter(item=>item.userId!==learnerId)
   assert.equal((await request('/api/companions/', null, null)).status, 401)
   assert.equal((await request('/api/companions/search', { username: 'legacy' }, learner.cookie)).status, 404)
