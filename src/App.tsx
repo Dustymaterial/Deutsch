@@ -1,5 +1,5 @@
 import type { GrammarSubmission } from './grammarStorage'
-import {withArticleMnemonic,mnemonicWord} from './articleMnemonic.mjs'
+import {withArticleMnemonic,mnemonicWord,restoreArticleMnemonics} from './articleMnemonic.mjs'
 import type { GrammarAttempt } from './grammarProgress.mjs'
 import { grammarBackupFields } from './grammarBackup'
 import { GRAMMAR_STORAGE_KEY, emptyGrammarProgress, isGrammarProgress, type GrammarProgress } from './grammarProgress.mjs'
@@ -2186,7 +2186,8 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       const restored = incomingById.get(card.id)
       return restored ? { ...card, activity: mergeWordActivity(card, restored) } : card
     }), ...additions]
-    if (!await saveDeck(merged)) return
+    const restored = kind === 'backup' ? restoreArticleMnemonics(merged,incoming) : merged
+    if (!await saveDeck(restored)) return
     if (articleHistory) {
       try { setArticlePractice(await storeArticleProgress(articleHistory)) }
       catch (failure) { showToast(`Vocabulary imported, but article progress could not be saved: ${failure instanceof Error ? failure.message : 'Try again.'}`, 'error'); return }
@@ -2201,7 +2202,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     showToast(
       additions.length
         ? `Imported ${additions.length} ${itemLabel}. Existing cards were kept.`
-        : kind === 'backup' ? 'Existing cards were kept and activity history was merged.' : 'No new cards found. Existing cards were kept.',
+        : kind === 'backup' ? 'Backup merged. Existing reviews were kept.' : 'No new cards found. Existing cards were kept.',
       'success',
     )
   }

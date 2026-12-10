@@ -6,3 +6,4 @@ export function mnemonicWord(card:Card):string
 export function articleMnemonicText(card:Card):string
 export function withArticleMnemonic(card:Card,text:string,at:string):Card
 export function mergeArticleMnemonic(left?:ArticleMnemonic,right?:ArticleMnemonic):ArticleMnemonic|undefined
+export function restoreArticleMnemonics(current:Card[],incoming:Card[]):Card[]
