@@ -34,3 +34,24 @@
 
 .verbs-pronoun-toggle { display:flex; align-items:center; gap:12px; margin:20px 0; line-height:1.6; }
 .verbs-explorer .progress { overflow-wrap:anywhere; text-transform:none; letter-spacing:normal; max-width:70%; }
+
+.verbs-practice-card { min-height:330px; }
+.verbs-practice-card h2 { font-size:clamp(1.6rem,4vw,2.4rem); }
+.verbs-instruction { margin:28px 0 0; line-height:1.6; color:#655747; }
+.verbs-practice-card form { margin-top:auto; padding-top:24px; }
+.verbs-practice-card label { display:block; margin-bottom:8px; font-weight:600; }
+.verbs-practice-card input { box-sizing:border-box; width:100%; border:1px solid #d5d5ce; border-radius:16px; padding:15px 18px; background:white; font:inherit; font-size:16px; color:var(--ink); }
+.verbs-practice-card .primary-button { width:100%; min-height:50px; font-size:1rem; margin-top:18px; }
+.verbs-answer-choices { display:flex; flex-wrap:wrap; gap:10px; }
+.verbs-answer-choices button { padding:12px 16px; border:0; border-radius:16px; background:#e9e9e1; color:var(--ink); font:inherit; text-align:left; cursor:pointer; max-width:100%; overflow-wrap:anywhere; }
+.verbs-answer-choices button[aria-pressed=true] { background:#f8e8b9; }
+.verbs-feedback,.verbs-help,.verbs-repair { margin-top:24px; line-height:1.6; }
+.verbs-help,.verbs-repair { padding-top:20px; border-top:1px solid #e6e4dc; }
+.verbs-submitted { overflow-wrap:anywhere; }
+.verbs-submitted span { font-weight:600; }
+.verbs-practice-card button:disabled { opacity:.55; cursor:default; }
+.verbs-session-summary,.verbs-results { background:#fffdf6; border-radius:24px; padding:24px; margin:24px 0; line-height:1.7; }
+.verbs-results summary { cursor:pointer; font-weight:600; }
+.verbs-results small { display:block; font-size:.85rem; font-weight:400; color:#6b706b; }
+.verbs-repair-context { overflow-wrap:anywhere; }
+.verbs-card h2:focus,.verbs-session-summary h2:focus,.verbs-repair h3:focus { outline:none; }

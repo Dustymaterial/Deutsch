@@ -60,3 +60,11 @@ test('article answers defer the shared pause until feedback is dismissed and ret
  assert.equal(restored.activity,'articles')
  assert.equal(restored.until,62000)
 })
+
+test('verb answers defer the shared pause and keep Verbs as the reload destination',()=>{
+ let state=defaultPauseState()
+ for(const id of ['verbs:a','verbs:b','verbs:c'])state=recordPauseWord(state,id,1000,true,'verbs')
+ assert.equal(state.pending,true);assert.equal(state.until,null);assert.ok(isPauseState(state))
+ const restored=restorePause(JSON.parse(JSON.stringify(state)),2000)
+ assert.equal(restored.activity,'verbs');assert.equal(restored.until,62000)
+})
