@@ -1,3 +1,4 @@
+import { isGrammarProgress, type GrammarProgress } from './grammarProgress.mjs'
 import { isArticleProgress, type ArticleProgress } from './articleProgress.mjs'
 import { validAcceptedAnswers } from './productionQuiz.ts'
 import type { Rating, RecallField, ReviewEvent } from './scheduler'
@@ -61,6 +62,7 @@ export type ParsedDeckImport = {
   cards: Card[]
   kind: 'backup' | 'vocabulary'
   articlePractice?: ArticleProgress
+  grammarPractice?: GrammarProgress
 }
 
 const isRating = (value: unknown): value is Rating =>
@@ -260,7 +262,9 @@ export const parseDeckImport = (value: unknown, now = new Date()): ParsedDeckImp
     }
     const articlePractice = value && typeof value === 'object' && 'articlePractice' in value ? value.articlePractice : undefined
     if (articlePractice !== undefined && !isArticleProgress(articlePractice)) throw new Error('The backup contains invalid article progress.')
-    return { cards: items.map(normalizeDeckCard), kind: 'backup', ...(articlePractice ? { articlePractice } : {}) }
+    const grammarPractice = value && typeof value === 'object' && 'grammarPractice' in value ? value.grammarPractice : undefined
+    if (grammarPractice !== undefined && !isGrammarProgress(grammarPractice)) throw new Error('The backup contains invalid grammar progress.')
+    return { cards: items.map(normalizeDeckCard), kind: 'backup', ...(articlePractice ? { articlePractice } : {}), ...(grammarPractice ? { grammarPractice } : {}) }
   }
 
   if (items.every(isVocabularyEntry)) {
