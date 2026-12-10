@@ -9,7 +9,7 @@ test('every supported subject updates all four checked sentences and annotations
  assert.ok(verbExploration('Sie-formal').rows.every(r=>r.sentence.en.startsWith('You ')))
 })
 test('ambiguous and unsupported subjects cannot manufacture exploration rows',()=>{
- for(const id of ['sie','Sie','jamal','unknown','constructor'])assert.equal(verbExploration(id),null)
+ for(const id of ['sie','Sie','unknown','constructor'])assert.equal(verbExploration(id),null)
 })
 test('regular comparison keeps one agreement slot across regular and stem-changing rows',()=>{
  const du=verbExploration('du',true),ihr=verbExploration('ihr',true)
@@ -19,4 +19,15 @@ test('regular comparison keeps one agreement slot across regular and stem-changi
  assert.ok(!du.rows.slice(0,2).some(row=>row.annotation.parts.some(part=>part.kind==='change')))
  assert.equal(du.rows.filter(row=>row.annotation.note).length,1)
  assert.equal(verbExploration('sie',true),null)
+})
+
+test('named subject and pronoun exploration preserve agreement while changing the reference text',()=>{
+ for(const [id,pronoun,form] of [['jamal','er','schläft'],['kind','es','schläft'],['kinder','sie-plural','schlafen'],['jamal-und-ich','wir','schlafen'],['du-und-mira','ihr','schlaft']]){
+  const named=verbExploration(id),replaced=verbExploration(id,false,true)
+  assert.equal(named.subject.id,pronoun);assert.ok(named.named.context)
+  assert.equal(named.rows[0].sentence.verb,form);assert.equal(replaced.rows[0].sentence.verb,form)
+  assert.equal(named.rows[0].sentence.subjectId,id);assert.equal(replaced.rows[0].sentence.subjectId,pronoun)
+  assert.equal(named.rows[0].annotation.form,replaced.rows[0].annotation.form)
+ }
+ assert.equal(verbExploration('jamal',false,true).rows[0].sentence.en,'He sleeps until six.')
 })

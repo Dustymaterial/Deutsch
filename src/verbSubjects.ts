@@ -1,5 +1,6 @@
 import {verbReference, type VerbPerson} from './verbReference.ts'
 
+export const verbAgreementLabels:Readonly<Record<VerbPerson,string>>={'1sg':'First person singular','2sg':'Second person singular','3sg':'Third person singular','1pl':'First person plural','2pl':'Second person plural','3pl':'Third person plural'}
 export type PronounId = 'ich' | 'du' | 'er' | 'sie-singular' | 'es' | 'wir' | 'ihr' | 'sie-plural' | 'Sie-formal'
 export type VerbPronoun = {
   id:PronounId; text:string; label:string; meaning:string

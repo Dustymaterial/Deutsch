@@ -4,7 +4,7 @@ import {verbPronouns} from './verbSubjects'
 import {VerbExplorer} from './VerbExplorer'
 import './VerbsWorkspace.css'
 export default function VerbsWorkspace({onClose}:{onClose:()=>void}) {
- const [view,setView]=useState<'explore'|'compare'|'reference'>('explore')
+ const [view,setView]=useState<'explore'|'compare'|'named'|'reference'>('explore')
  const [verbId,setVerbId]=useState('schlafen')
  const heading=useRef<HTMLHeadingElement>(null)
  const verb=verbReference.find(item=>item.id===verbId)!
@@ -14,9 +14,10 @@ export default function VerbsWorkspace({onClose}:{onClose:()=>void}) {
   <div className="verbs-options" role="group" aria-label="Verb workspace view">
    <button type="button" aria-pressed={view==='explore'} onClick={()=>setView('explore')}><strong>Explore subjects</strong><span>Change the subject and compare sentences.</span></button>
    <button type="button" aria-pressed={view==='compare'} onClick={()=>setView('compare')}><strong>Compare patterns</strong><span>Compare regular endings with stem changes.</span></button>
+   <button type="button" aria-pressed={view==='named'} onClick={()=>setView('named')}><strong>Names and groups</strong><span>Connect a subject with its pronoun and verb.</span></button>
    <button type="button" aria-pressed={view==='reference'} onClick={()=>setView('reference')}><strong>Verb reference</strong><span>Check the forms of one verb.</span></button>
   </div>
-  {view!=='reference'?<VerbExplorer comparison={view==='compare'}/>:<>
+  {view!=='reference'?<VerbExplorer comparison={view==='compare'} named={view==='named'}/>:<>
   <div className="verbs-options" role="group" aria-label="Choose a verb">{verbReference.map(item=><button type="button" key={item.id} aria-pressed={verbId===item.id} onClick={()=>setVerbId(item.id)}><strong lang="de">{item.infinitive}</strong><span>{item.meaning}</span></button>)}</div>
   <p role="status" className="verbs-visually-hidden">Showing {verb.infinitive}</p>
   <div className="deck-shell deck-shell-expanded verbs-deck"><div className="card card-back card-back-3" aria-hidden="true"/><div className="card card-back card-back-2" aria-hidden="true"/>

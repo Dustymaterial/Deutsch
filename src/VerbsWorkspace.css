@@ -31,3 +31,6 @@
 .verbs-legend { margin:18px 0 0; }
 
 .verbs-pattern { display:inline-block; margin-left:10px; padding:3px 8px; border-radius:10px; background:#e9e9e1; font-size:.8rem; color:var(--ink); }
+
+.verbs-pronoun-toggle { display:flex; align-items:center; gap:12px; margin:20px 0; line-height:1.6; }
+.verbs-explorer .progress { overflow-wrap:anywhere; text-transform:none; letter-spacing:normal; max-width:70%; }
