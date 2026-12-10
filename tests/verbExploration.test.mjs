@@ -11,3 +11,12 @@ test('every supported subject updates all four checked sentences and annotations
 test('ambiguous and unsupported subjects cannot manufacture exploration rows',()=>{
  for(const id of ['sie','Sie','jamal','unknown','constructor'])assert.equal(verbExploration(id),null)
 })
+test('regular comparison keeps one agreement slot across regular and stem-changing rows',()=>{
+ const du=verbExploration('du',true),ihr=verbExploration('ihr',true)
+ assert.deepEqual(du.rows.map(row=>row.sentence.verb),['lernst','machst','schläfst','liest'])
+ assert.deepEqual(ihr.rows.map(row=>row.sentence.verb),['lernt','macht','schlaft','lest'])
+ assert.deepEqual(du.rows.map(row=>row.pattern),['regular','regular','stem-changing','stem-changing'])
+ assert.ok(!du.rows.slice(0,2).some(row=>row.annotation.parts.some(part=>part.kind==='change')))
+ assert.equal(du.rows.filter(row=>row.annotation.note).length,1)
+ assert.equal(verbExploration('sie',true),null)
+})
