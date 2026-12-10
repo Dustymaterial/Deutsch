@@ -30,7 +30,7 @@ export function mergeGrammarProgress(left=emptyGrammarProgress(),right=emptyGram
  for(const attempt of [...left.attempts,...right.attempts]){
   const previous=attempts.get(attempt.id)
   if(previous&&fingerprint(previous)!==fingerprint(attempt))throw new Error('This grammar attempt has conflicting saved data. Refresh before continuing.')
-  attempts.set(attempt.id,attempt)
+  if(!previous)attempts.set(attempt.id,attempt)
  }
  if(attempts.size>MAX_GRAMMAR_ATTEMPTS)throw new Error('Grammar history has reached its 10,000-attempt limit. Export your data before continuing.')
  return {version:1,attempts:structuredClone([...attempts.values()].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||a.id.localeCompare(b.id)))}
