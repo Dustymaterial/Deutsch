@@ -1,3 +1,5 @@
+import {explorationPractice} from './articleExplorationPractice'
+import type {ArticleTask} from './articleCurriculum'
 import {ArticleContrast} from './ArticleContrast'
 import {articleRelationships,type SentenceRole} from './articleRelationships'
 import {useState} from 'react'
@@ -5,12 +7,14 @@ import {MenuSelect} from './MenuSelect'
 import {articleExplorationNouns,articleScenario,articleExplorationContrast,type ExplorationCase,type ExplorationFamily,type ExplorationNumber} from './articleExploration'
 const nouns=articleExplorationNouns()
 const nounOptions=nouns.map(noun=>({value:noun.id,label:`${noun.word} · ${noun.meaning}`}))
-export function ArticleExplorer(){
- const [nounId,setNounId]=useState('hund'),[grammaticalCase,setCase]=useState<ExplorationCase>('Nominativ')
- const [family,setFamily]=useState<ExplorationFamily>('definite')
- const [number,setNumber]=useState<ExplorationNumber>('singular'),[comparing,setComparing]=useState(false)
+export type ArticleExploreSelection={nounId:string;grammaticalCase:ExplorationCase;family:ExplorationFamily;number:ExplorationNumber}
+export function ArticleExplorer({onPractice,initial}:{onPractice:(task:ArticleTask,selection:ArticleExploreSelection)=>void;initial?:ArticleExploreSelection}){
+ const [nounId,setNounId]=useState(initial?.nounId??'hund'),[grammaticalCase,setCase]=useState<ExplorationCase>(initial?.grammaticalCase??'Nominativ')
+ const [family,setFamily]=useState<ExplorationFamily>(initial?.family??'definite')
+ const [number,setNumber]=useState<ExplorationNumber>(initial?.number??'singular'),[comparing,setComparing]=useState(false)
  const scenario=articleScenario(nounId,grammaticalCase,family,0,number)!
  const contrast=articleExplorationContrast(nounId,family,number)
+ const practice=explorationPractice(nounId,grammaticalCase,family,number)
  const relationships=articleRelationships(nounId,grammaticalCase,family,0,number)
  const [selectedRole,setSelectedRole]=useState<SentenceRole|'target'>('target')
  const activeRole=relationships?.roles.some(role=>role.role===selectedRole)?selectedRole:relationships?.targetRole
@@ -37,6 +41,7 @@ export function ArticleExplorer(){
     <p className="article-explorer-role"><strong>{scenario.grammaticalCase}</strong>: {scenario.roleHint}</p>
     <div className="articles-beginner-toggle"><span id="article-explorer-compare-label">Compare cases</span><button className="app-toggle" type="button" role="switch" aria-labelledby="article-explorer-compare-label" aria-checked={comparing} onClick={()=>setComparing(value=>!value)}><span aria-hidden="true"/></button></div>
     {comparing&&contrast&&<ArticleContrast contrast={contrast}/>}
+    {practice&&<button type="button" className="primary-button" onClick={()=>onPractice(practice.task,{nounId,grammaticalCase,family,number})}>Practise an example</button>}
    </article>
   </div>
  </section>
