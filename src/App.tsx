@@ -1,3 +1,5 @@
+import { grammarBackupFields } from './grammarBackup'
+import type { GrammarProgress } from './grammarProgress.mjs'
 import { ARTICLE_STORAGE_KEY, emptyArticleProgress, isArticleProgress, type ArticleAttempt, type ArticleProgress } from './articleProgress.mjs'
 import { readArticleProgress, storeArticleProgress, storeArticleAttempt } from './articleStorage'
 import { useOfflineVoice } from './offlineVoiceContext'
@@ -2125,27 +2127,30 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   }
 
   const handleExportDeck = () => {
-    let articleData: { articlePractice?: ArticleProgress; articlePracticeRecovery?: string } = {}
-    try { articleData = { articlePractice: readArticleProgress() } }
-    catch { try { articleData = { articlePracticeRecovery: localStorage.getItem(ARTICLE_STORAGE_KEY) ?? '' } } catch { articleData = { articlePractice } } }
-    const backup = {
-      format: 'deutsch-daily-deck',
-      version: DECK_FILE_VERSION,
-      exportedAt: new Date(nowIso()).toISOString(),
-      cards,
-      ...articleData,
-    }
-    const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(file)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `deutsch-deck-${new Date(nowIso()).toISOString().slice(0, 10)}.json`
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 0)
-    showToast('Backup download started.')
+    try {
+      let articleData: { articlePractice?: ArticleProgress; articlePracticeRecovery?: string } = {}
+      try { articleData = { articlePractice: readArticleProgress() } }
+      catch { try { articleData = { articlePracticeRecovery: localStorage.getItem(ARTICLE_STORAGE_KEY) ?? '' } } catch { articleData = { articlePractice } } }
+      const backup = {
+        format: 'deutsch-daily-deck',
+        version: DECK_FILE_VERSION,
+        exportedAt: new Date(nowIso()).toISOString(),
+        cards,
+        ...articleData,
+        ...grammarBackupFields(),
+      }
+      const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `deutsch-deck-${new Date(nowIso()).toISOString().slice(0, 10)}.json`
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      showToast('Backup download started.')
+    } catch { showToast('Your backup could not be read. Try again before clearing browser data.', 'error') }
   }
 
-  const mergeImportedCards = async (incoming: Card[], kind: 'backup' | 'vocabulary', articleHistory?: ArticleProgress) => {
+  const mergeImportedCards = async (incoming: Card[], kind: 'backup' | 'vocabulary', articleHistory?: ArticleProgress, grammarHistory?: GrammarProgress) => {
     const knownIds = new Set(cards.map((card) => card.id))
     const knownContent = new Set(cards.map(cardContentKey))
     const additions = incoming.filter((card) => {
@@ -2164,6 +2169,10 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     if (articleHistory) {
       try { setArticlePractice(await storeArticleProgress(articleHistory)) }
       catch (failure) { showToast(`Vocabulary imported, but article progress could not be saved: ${failure instanceof Error ? failure.message : 'Try again.'}`, 'error'); return }
+    }
+    if (grammarHistory) {
+      try { const { storeGrammarProgress } = await import('./grammarStorage'); await storeGrammarProgress(grammarHistory) }
+      catch (failure) { showToast(`Vocabulary imported, but grammar progress could not be saved: ${failure instanceof Error ? failure.message : 'Try again.'}`, 'error'); return }
     }
     const itemLabel = kind === 'vocabulary'
       ? additions.length === 1 ? 'new word' : 'new words'
@@ -2194,9 +2203,9 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     if (!file) return
 
     try {
-      const { cards: incoming, kind, articlePractice: articleHistory } = parseDeckFile(await file.text(), file.name)
+      const { cards: incoming, kind, articlePractice: articleHistory, grammarPractice: grammarHistory } = parseDeckFile(await file.text(), file.name)
 
-      await mergeImportedCards(incoming, kind, articleHistory)
+      await mergeImportedCards(incoming, kind, articleHistory, grammarHistory)
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Could not read that deck file.', 'error')
     }
