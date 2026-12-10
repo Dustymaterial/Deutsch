@@ -345,6 +345,15 @@ try {
   assert.equal(grammarSaved.articlePractice.attempts.length,4)
   assert.equal(grammarSaved.cards[0].dueAt,aliasCard.dueAt)
   assert.equal((await request('/api/progress',null,other.cookie)).body.progress,null,'grammar is private to its account')
+  const grammarRepair={...grammarAttempt,id:'grammar-repair',kind:'repair',sourceAttemptId:grammarAttempt.id,correct:true,assisted:true,response:'schläft',at:'2026-12-10T12:01:00Z',help:['guided-follow-up'],checks:[{skill:'subject-agreement',response:'3sg',correct:true},{skill:'verb-pattern',response:'changed',correct:true},{skill:'verb-form',response:'schlaft',correct:false}]}
+  delete grammarRepair.nextDueAt
+  const repairBase=(await request('/api/progress',null,learner.cookie)).body
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:repairBase.revision,grammarPractice:{version:1,attempts:[grammarRepair]}}),400,'orphan grammar repair is invalid')
+  const grammarWithRepair={version:1,attempts:[...repairBase.progress.grammarPractice.attempts,grammarRepair]}
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:repairBase.revision,grammarPractice:grammarWithRepair}),200)
+  const repairSaved=(await request('/api/progress',null,learner.cookie)).body.progress.grammarPractice
+  assert.deepEqual(repairSaved.attempts.find(a=>a.id===grammarRepair.id),grammarRepair)
+  assert.equal(repairSaved.attempts.find(a=>a.id===grammarAttempt.id).nextDueAt,grammarAttempt.nextDueAt)
   const savedAliases=(await request('/api/progress',null,learner.cookie)).body.progress.cards[0]
   assert.equal(savedAliases.pluralUpdatedAt,aliasCard.pluralUpdatedAt)
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)

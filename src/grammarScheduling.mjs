@@ -12,7 +12,7 @@ function advance(state,event){
 }
 export function grammarReviewStates(progress){
  const states=new Map()
- for(const event of [...progress.attempts].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||a.id.localeCompare(b.id)))states.set(event.key,advance(states.get(event.key)??emptyState(),event))
+ for(const event of progress.attempts.filter(event=>event.kind!=='repair').sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||a.id.localeCompare(b.id)))states.set(event.key,advance(states.get(event.key)??emptyState(),event))
  return states
 }
 export function grammarReviewState(progress,key){return grammarReviewStates(progress).get(key)??emptyState()}
@@ -21,10 +21,11 @@ export function stampGrammarAttempt(progress,attempt){
  const previous=progress.attempts.find(event=>event.id===attempt.id)
  if(previous){
   const retry={...attempt,...(attempt.nextDueAt===undefined&&previous.nextDueAt?{nextDueAt:previous.nextDueAt}:{})}
-  mergeGrammarProgress({version:1,attempts:[previous]},{version:1,attempts:[retry]})
+  mergeGrammarProgress(progress,{version:1,attempts:[retry]})
   return structuredClone(previous)
  }
  if(attempt.nextDueAt!==undefined)throw new Error('New grammar answers cannot choose a review date.')
+ if(attempt.kind==='repair')return structuredClone(attempt)
  const state=grammarReviewState(progress,attempt.key)
  const next=advance(state,attempt)
  return {...attempt,nextDueAt:new Date(next.due).toISOString()}
