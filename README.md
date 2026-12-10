@@ -41,6 +41,8 @@ Before starting, Articles shows due reviews, new questions and the next schedule
 
 Article history and review dates remain separate from vocabulary reviews. Misses and helped answers return after ten minutes; successful due reviews progress through 1, 3, 7, 14 and 30 days. Correct practice ahead preserves the existing due date. Guided corrections retain the original miss and due date. Backups and optional sync preserve the results and help used. These intervals are heuristics, not measures of mastery. Genitiv and adjective declension remain outside this release.
 
+**Verbs**, available from the study menu, provides a present-tense reference for ten supported verbs. Select a verb to compare its forms across subjects, including singular sie, plural sie and formal Sie. Reference browsing records no study and does not change review dates.
+
 Adding vocabulary to reviews schedules its first review **10 minutes later**. First reviews and Again retries use elapsed minutes; longer intervals follow local calendar days. The study area displays the next review time and word count without exposing answers. Repeating today's words leaves their schedules unchanged.
 
 The initial mode is Recall when locally stored reviews are due, otherwise Learn when unseen vocabulary remains. Reviews becoming due or progress syncing do not automatically change the selected mode during a visit. **Tune session** provides study-set filters, review history and confirmed progress resets.

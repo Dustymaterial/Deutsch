@@ -1,0 +1,25 @@
+import {useEffect,useRef,useState} from 'react'
+import {verbReference} from './verbReference'
+import {verbPronouns} from './verbSubjects'
+import './VerbsWorkspace.css'
+export default function VerbsWorkspace({onClose}:{onClose:()=>void}) {
+ const [verbId,setVerbId]=useState('schlafen')
+ const heading=useRef<HTMLHeadingElement>(null)
+ const verb=verbReference.find(item=>item.id===verbId)!
+ useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
+ return <section className="verbs-workspace" aria-label="Verbs">
+  <div className="verbs-heading"><h1 ref={heading} tabIndex={-1}>Verbs</h1><button type="button" className="quiet-button" onClick={onClose}>Back to study</button></div>
+  <div className="verbs-options" role="group" aria-label="Choose a verb">{verbReference.map(item=><button type="button" key={item.id} aria-pressed={verbId===item.id} onClick={()=>setVerbId(item.id)}><strong lang="de">{item.infinitive}</strong><span>{item.meaning}</span></button>)}</div>
+  <p role="status" className="verbs-visually-hidden">Showing {verb.infinitive}</p>
+  <div className="deck-shell deck-shell-expanded verbs-deck"><div className="card card-back card-back-3" aria-hidden="true"/><div className="card card-back card-back-2" aria-hidden="true"/>
+   <article className="flashcard verbs-card">
+    <div className="card-header"><span className="tag">Present</span></div>
+    <h2 lang="de">{verb.infinitive}</h2><p className="verbs-meaning">{verb.meaning}</p>
+    <table className="verbs-reference"><caption className="verbs-visually-hidden">Present indicative of {verb.infinitive}</caption><thead><tr><th scope="col">Subject</th><th scope="col">Form</th></tr></thead>
+     <tbody>{verbPronouns.map(subject=><tr key={subject.id}><th scope="row" lang="de">{subject.label}</th><td lang="de">{verb.present[subject.agreement]}</td></tr>)}</tbody>
+    </table>
+    <a className="verbs-source" href={verb.sources[0]} target="_blank" rel="noreferrer">Duden reference</a>
+   </article>
+  </div>
+ </section>
+}
