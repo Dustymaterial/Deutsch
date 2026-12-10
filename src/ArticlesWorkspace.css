@@ -81,3 +81,5 @@
 .article-explorer-card mark { padding:2px 4px; border-radius:5px; background:var(--selection-cream); color:inherit; }
 .article-explorer-role { margin-top:24px; line-height:1.6; }
 .article-explorer-status { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+.article-explorer-reference { margin:24px 0 0; color:#6b706b; line-height:1.6; }
