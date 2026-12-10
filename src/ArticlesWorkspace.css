@@ -60,3 +60,18 @@
 .articles-repair-step { color:#6b706b; font-size:.85rem; }
 .articles-repair-result { color:#755d3f; }
 .articles-repair-result[data-correct=true] { color:#43664d; }
+
+.articles-availability { margin:24px 0 16px; line-height:1.6; }
+.articles-availability p { margin:8px 0; }
+.articles-availability .quiet-button { margin:0 0 0 8px; padding:8px 12px; }
+.articles-results { margin:28px 0; line-height:1.6; }
+.articles-results h2 { font-size:1.15rem; }
+.articles-results table { width:100%; border-collapse:collapse; font-size:.9rem; }
+.articles-results caption { text-align:left; color:#6b706b; margin-bottom:12px; }
+.articles-results th,.articles-results td { text-align:left; padding:12px 8px; border-bottom:1px solid #dcded7; overflow-wrap:anywhere; }
+.articles-focus { margin-top:16px; padding:16px 20px; border-radius:20px; background:#fffdf6; }
+.articles-focus p { margin:0; }
+.articles-focus .quiet-button { margin:12px 0 0; background:#e9e9e1; }
+@media(max-width:540px) { .articles-results th,.articles-results td { padding:10px 4px; font-size:.8rem; } }
+
+.articles-results th:last-child { white-space:nowrap; overflow-wrap:normal; }

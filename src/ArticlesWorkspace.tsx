@@ -3,6 +3,7 @@ import type { Card } from './deckImport'
 import { articleAnswerUsesVariant, articlePool, correctArticleAnswer, makeArticleSession, type ArticleTask, type ArticleTrack } from './articleCurriculum'
 import { articleAnswerLabel, articleChoiceLabel, articleChoices, articleHints, articleInstruction, articleRepairSteps } from './articleTeaching'
 import { articleReviewState, type ArticleAttempt, type ArticleHelp, type ArticleProgress } from './articleProgress.mjs'
+import { articleOverview, articleResultGroup } from './articleOverview'
 import { MenuSelect } from './MenuSelect'
 import { possessiveOwners, type PossessiveStem } from './articleForms'
 import { ArticleReference } from './ArticleReference'
@@ -38,6 +39,8 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
   cards: Card[]; progress: ArticleProgress; onSave: (attempt: ArticleAttempt) => Promise<void>
   onClose: () => void; onAnswered: (id: string) => void; onContinue: () => void
 }) {
+  const [now, setNow] = useState(Date.now)
+  const [focus, setFocus] = useState<string | null>(null)
   const [beginner, setBeginner] = useState(false)
   const [stem, setStem] = useState<PossessiveStem>('mein')
   const [track, setTrack] = useState<ArticleTrack>('gender')
@@ -65,10 +68,17 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
   const identity = task?.key
   const hints = task ? articleHints(task) : []
   const nextHint = hints.find(hint => !help.includes(hint.id))
-  const progressStats = useMemo(() => {
-    const answers = progress.attempts.filter(attempt => attempt.kind !== 'repair')
-    return { unaided:answers.filter(a => a.correct && !a.assisted).length, assisted:answers.filter(a => a.assisted).length, attempts:answers.length }
-  }, [progress])
+  const focusedPool = useMemo(() => focus ? pool.filter(task => articleResultGroup(task) === focus) : pool, [pool, focus])
+  const overview = useMemo(() => articleOverview(pool, progress, now), [pool, progress, now])
+  const availability = useMemo(() => focus ? articleOverview(focusedPool, progress, now) : overview, [focus, focusedPool, progress, now, overview])
+  const focusLabel = overview.groups.find(group => group.id === focus)?.label
+  useEffect(() => {
+    const update = () => setNow(Date.now())
+    const timer = window.setInterval(update, 15000)
+    window.addEventListener('focus', update)
+    document.addEventListener('visibilitychange', update)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', update); document.removeEventListener('visibilitychange', update) }
+  }, [])
   useEffect(() => { heading.current?.focus({ preventScroll:true }) }, [])
   useEffect(() => {
     if (repairOpen) return
@@ -80,7 +90,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
     setFeedback(null); setError(null); setRevealed(false); setRepairOpen(false); setRepaired(false); attemptId.current = null
   }
   const start = (ahead = false) => {
-    const next = makeArticleSession(pool, progress, Date.now(), ahead)
+    const next = makeArticleSession(focusedPool, progress, Date.now(), ahead)
     if (!next.length) {
       setError(pool.length ? 'No article reviews are due. You can practise ahead.' : 'No active nouns with a consistent recorded article are available. Enable the beginner set or add a noun.')
       return
@@ -116,13 +126,13 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
       <p className="articles-intro">Recall noun gender and use articles in sentences.</p>
       <div className="articles-topics" role="group" aria-label="Article practice">
         {tracks.map(item => <button type="button" key={item.value} aria-pressed={track === item.value}
-          onClick={() => { setTrack(item.value); setError(null) }}>
+          onClick={() => { setTrack(item.value); setFocus(null); setError(null) }}>
           <strong>{item.label}</strong><span>{item.detail}</span>
         </button>)}
       </div>
       <div className="articles-lesson"><p>{lessons[track]}</p></div>
       {track === 'possessive' && <div className="articles-select"><span>Owner</span>
-        <MenuSelect ariaLabel="Possessive owner" value={stem} options={possessiveOwners} onChange={setStem}/>
+        <MenuSelect ariaLabel="Possessive owner" value={stem} options={possessiveOwners} onChange={value => { setStem(value); setFocus(null) }}/>
       </div>}
       <div className="articles-setup">{(track === 'gender' || track === 'mixed') && <>
         <div className="articles-beginner-toggle">
@@ -132,10 +142,30 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
         <p>{cards.filter(card => card.status === 'active' && card.category === 'noun').length} active nouns in this study set.</p>
       </>}
         <ArticleReference key={`${track}:${stem}`} family={track === 'negative' ? 'negative' : track === 'possessive' ? 'possessive' : 'definite'} stem={stem}/>
+        <div className="articles-availability">
+          {focusLabel && <p>Focus: {focusLabel} <button type="button" className="quiet-button" onClick={() => setFocus(null)}>All questions</button></p>}
+          <p><strong>{availability.due} due</strong> · {availability.unseen} new questions</p>
+          {availability.nextDue !== null && <p>Next review: <time dateTime={new Date(availability.nextDue).toISOString()}>{new Date(availability.nextDue).toLocaleString()}</time></p>}
+          {availability.total === 0 && <p>No eligible nouns. Include the beginner set or add a noun with its article.</p>}
+          {availability.total > 0 && availability.due + availability.unseen === 0 && <p>Nothing due. You can practise ahead.</p>}
+        </div>
         {error && <p role="alert">{error}</p>}
-        <button type="button" className="primary-button" onClick={() => start()}>Start practice</button>
-        <button type="button" className="quiet-button" onClick={() => start(true)}>Practise ahead</button>
-        {progressStats.attempts > 0 && <p className="articles-statistics">{progressStats.attempts} attempts · {progressStats.unaided} correct without help · {progressStats.assisted} with help</p>}
+        <button type="button" className="primary-button" disabled={availability.due + availability.unseen === 0} onClick={() => start()}>Start practice</button>
+        <button type="button" className="quiet-button" disabled={availability.total === 0} onClick={() => start(true)}>Practise ahead</button>
+        {overview.groups.some(group => group.unaided + group.helped + group.missed > 0) && <div className="articles-results">
+          <h2>Results in this practice</h2>
+          <div className="articles-table-wrap"><table>
+            <caption>Saved answers, including practice ahead. Guided corrections are separate.</caption>
+            <thead><tr><th scope="col">Skill</th><th scope="col">Correct without help</th><th scope="col">Correct with help</th><th scope="col">Missed</th></tr></thead>
+            <tbody>{overview.groups.filter(group => group.unaided + group.helped + group.missed > 0).map(group => <tr key={group.id}>
+              <th scope="row">{group.label}</th><td>{group.unaided}</td><td>{group.helped}</td><td>{group.missed}</td>
+            </tr>)}</tbody>
+          </table></div>
+          {overview.groups.filter(group => group.suggested).map(group => <div className="articles-focus" key={group.id}>
+            <p>{group.label}: {group.recentMisses} misses in your last {group.recentCount} answers.</p>
+            <button type="button" className="quiet-button" aria-pressed={focus === group.id} onClick={() => { setFocus(group.id); setError(null) }}>Focus on {group.label.toLowerCase()}</button>
+          </div>)}
+        </div>}
       </div>
     </> : complete ? <div className="articles-summary">
       <h2>Session complete</h2><p>{results.filter(a => a.correct && !a.assisted).length} correct without help · {results.filter(a => a.correct && a.assisted).length} correct with help · {results.filter(a => !a.correct).length} to revisit</p>

@@ -37,6 +37,8 @@ Mode outcomes remain distinct. Correct Produce and Choose responses use **Hard**
 
 Typed answers precede feedback. Progressive hints, sentence contrasts and guided correction support practice without treating helped answers as independent recall. Verified variants of *unser* and *euer* are accepted. The foundational mixed mode remains focused on Nominativ/Akkusativ; advanced practice is selected explicitly.
 
+Before starting, Articles shows due reviews, new questions and the next scheduled review for the selected practice. Results distinguish correct answers without help, correct answers with help and misses by skill and article family. Optional focus suggestions identify repeated misses in the last five answers; choosing a focus narrows practice without changing review dates.
+
 Article history and review dates remain separate from vocabulary reviews. Misses and helped answers return after ten minutes; successful due reviews progress through 1, 3, 7, 14 and 30 days. Correct practice ahead preserves the existing due date. Guided corrections retain the original miss and due date. Backups and optional sync preserve the results and help used. These intervals are heuristics, not measures of mastery. Preposition patterns, Genitiv and adjective declension remain outside this release.
 
 Adding vocabulary to reviews schedules its first review **10 minutes later**. First reviews and Again retries use elapsed minutes; longer intervals follow local calendar days. The study area displays the next review time and word count without exposing answers. Repeating today's words leaves their schedules unchanged.
