@@ -1,3 +1,4 @@
+import {ArticleExplorer} from './ArticleExplorer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Card } from './deckImport'
 import { articleAnswerUsesVariant, articlePool, correctArticleAnswer, makeArticleSession, type ArticleTask, type ArticleTrack } from './articleCurriculum'
@@ -50,6 +51,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
   const [focus, setFocus] = useState<string | null>(null)
   const [beginner, setBeginner] = useState(false)
   const [stem, setStem] = useState<PossessiveStem>('mein')
+  const [exploring, setExploring] = useState(false)
   const [track, setTrack] = useState<ArticleTrack>('gender')
   const [queue, setQueue] = useState<ArticleTask[] | null>(null)
   const [position, setPosition] = useState(0)
@@ -132,11 +134,13 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
     {!queue ? <>
       <p className="articles-intro">Recall noun gender and use articles in sentences.</p>
       <div className="articles-topics" role="group" aria-label="Article practice">
-        {tracks.map(item => <button type="button" key={item.value} aria-pressed={track === item.value}
-          onClick={() => { setTrack(item.value); setFocus(null); setError(null) }}>
+        <button type="button" aria-pressed={exploring} onClick={() => setExploring(true)}><strong>Explore cases</strong><span>Compare noun phrases as subjects and objects.</span></button>
+        {tracks.map(item => <button type="button" key={item.value} aria-pressed={!exploring && track === item.value}
+          onClick={() => { setExploring(false); setTrack(item.value); setFocus(null); setError(null) }}>
           <strong>{item.label}</strong><span>{item.detail}</span>
         </button>)}
       </div>
+      {exploring ? <ArticleExplorer/> : <>
       <div className="articles-lesson"><p>{lessons[track]}</p></div>
       {track === 'possessive' && <div className="articles-select"><span>Owner</span>
         <MenuSelect ariaLabel="Possessive owner" value={stem} options={possessiveOwners} onChange={value => { setStem(value); setFocus(null) }}/>
@@ -175,6 +179,7 @@ export default function ArticlesWorkspace({ cards, progress, onSave, onClose, on
           </div>)}
         </div>}
       </div>
+      </>}
     </> : complete ? <div className="articles-summary">
       <h2>Session complete</h2><p>{results.filter(a => a.correct && !a.assisted).length} correct without help · {results.filter(a => a.correct && a.assisted).length} correct with help · {results.filter(a => !a.correct).length} to revisit</p>
       {corrections > 0 && <p>{corrections} guided {corrections === 1 ? 'correction' : 'corrections'} completed</p>}
