@@ -76,6 +76,7 @@ import { leaveChatHistory } from './chatHistoryNavigation'
 import { cardFromStarterEntry, createSeedDeck, loadStarterPack, makeCard, type LoadedDeck, type StarterEntry, type StarterPack } from './starterDeck'
 import './App.css'
 
+const VerbsWorkspace = lazy(() => import('./VerbsWorkspace'))
 const ArticlesWorkspace = lazy(() => import('./ArticlesWorkspace'))
 const CompanionPanel = lazy(() => import('./CompanionPanel').then((module) => ({ default: module.CompanionPanel })))
 let panelHistorySequence = 0
@@ -276,7 +277,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
       {introduction && <h1>Welcome to Deutsch Deck</h1>}
       <section>
         <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles practises noun gender, Nominativ/Akkusativ/Dativ forms, prepositions and contractions.</p>
+        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles practises noun gender, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs provides a present-tense reference.</p>
       </section>
       <section>
         <h2>Learning with others</h2>
@@ -1341,8 +1342,11 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
       showToast('The introduction could not be saved and may appear again on your next visit.', 'error')
     }
   }
-  const [articlesOpen, setArticlesOpen] = useState(loadedPause.resumeActivity === 'articles')
-  const articlesHistoryEntry = useRef<string | null>(null)
+  const deckMenu = useRef<HTMLDetailsElement>(null)
+  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : null)
+  const articlesOpen = grammarWorkspace === 'articles'
+  const verbsOpen = grammarWorkspace === 'verbs'
+  const grammarHistoryEntry = useRef<string | null>(null)
   const [struggledWith, setStruggledWith] = useState<RecallField[]>([])
   const [studyMode, setStudyMode] = useState<ReviewMode>(
     loadedPause.resumeActivity && loadedPause.resumeActivity !== 'learn' && loadedPause.resumeActivity !== 'articles' ? loadedPause.resumeActivity : 'recall',
@@ -1351,10 +1355,11 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     () => loadedPause.resumeActivity ? loadedPause.resumeActivity === 'learn'
       : getInitialStudyMode(loaded.cards, new Date(INITIAL_NOW)) === 'learn',
   )
-  const closeArticles = useCallback(() => {
-    setArticlesOpen(false)
-    const token = articlesHistoryEntry.current
-    articlesHistoryEntry.current = null
+  const closeGrammar = useCallback(() => {
+    setGrammarWorkspace(null)
+    window.requestAnimationFrame(() => deckMenu.current?.querySelector('summary')?.focus())
+    const token = grammarHistoryEntry.current
+    grammarHistoryEntry.current = null
     if (token && window.history.state?.__deutschArticles === token) window.history.back()
     changePause(state => { const next = startPendingPause(state, Date.now()); return next.until !== null ? { ...next, activity: learnOpen ? 'learn' : studyMode } : next })
   }, [changePause, learnOpen, studyMode])
@@ -1373,38 +1378,42 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     changePause((state) => recordPauseWord(state, id, Date.now(), defer, activity))
   }
   const importInput = useRef<HTMLInputElement>(null)
-  const deckMenu = useRef<HTMLDetailsElement>(null)
   const [deckMenuOpen, setDeckMenuOpen] = useState(false)
   const panelHistoryEntry = useRef<string | null>(null)
-  const openArticles = () => {
+  const openGrammar = (workspace:'articles'|'verbs') => {
     if (deckMenu.current?.open && panelHistoryEntry.current === window.history.state?.__deutschPanel) {
-      const state = { ...window.history.state, __deutschArticles: crypto.randomUUID() }
-      delete state.__deutschPanel
       panelHistoryEntry.current = null
-      articlesHistoryEntry.current = state.__deutschArticles
-      window.history.replaceState(state, '', window.location.href)
+      if (grammarHistoryEntry.current) {
+        // Remove the temporary menu entry while retaining the current study-workspace entry.
+        window.history.back()
+      } else {
+        const state = { ...window.history.state, __deutschArticles: crypto.randomUUID() }
+        delete state.__deutschPanel
+        grammarHistoryEntry.current = state.__deutschArticles
+        window.history.replaceState(state, '', window.location.href)
+      }
     }
     if (deckMenu.current) deckMenu.current.open = false
     setDeckMenuOpen(false)
-    setArticlesOpen(true)
+    setGrammarWorkspace(workspace)
   }
   useEffect(() => {
-    if (articlesOpen && !articlesHistoryEntry.current) {
+    if (grammarWorkspace && !grammarHistoryEntry.current) {
       const token = crypto.randomUUID()
-      articlesHistoryEntry.current = token
+      grammarHistoryEntry.current = token
       window.history.pushState({ ...window.history.state, __deutschArticles: token }, '', window.location.href)
     }
-  }, [articlesOpen])
+  }, [grammarWorkspace])
   useEffect(() => {
     const back = (event: PopStateEvent) => {
-      if (articlesHistoryEntry.current && event.state?.__deutschArticles !== articlesHistoryEntry.current) {
-        articlesHistoryEntry.current = null
-        closeArticles()
+      if (grammarHistoryEntry.current && event.state?.__deutschArticles !== grammarHistoryEntry.current) {
+        grammarHistoryEntry.current = null
+        closeGrammar()
       }
     }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
-  }, [closeArticles])
+  }, [closeGrammar])
   const studyModeHistory = useRef<{
     active: string | null
     base: { learn: boolean; mode: ReviewMode }
@@ -2649,8 +2658,9 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <p>{dueFirstReviewCount ? `${dueFirstReviewCount} ${dueFirstReviewCount === 1 ? 'word is' : 'words are'} ready to review.` : `${nextFirstReviewCount} ${nextFirstReviewCount === 1 ? 'word is' : 'words are'} coming up for review.`}</p>
   </details>
 
+  const verbsWorkspace = <Suspense fallback={<p role="status">Opening Verbs…</p>}><VerbsWorkspace onClose={closeGrammar}/></Suspense>
   const articleWorkspace = <Suspense fallback={<p role="status">Opening Articles…</p>}><ArticlesWorkspace
-    cards={scopedCards} progress={articlePractice} onClose={closeArticles}
+    cards={scopedCards} progress={articlePractice} onClose={closeGrammar}
     onSave={async (attempt: ArticleAttempt) => {
       const identity = accountIdentity.current
       const committed = await storeArticleAttempt(attempt, () => accountIdentity.current === identity)
@@ -2686,7 +2696,8 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
                   {accountUser ? 'Account settings' : 'Account'}
                 </button>
                 <button type="button" onClick={handleExportDeck}>Download backup</button>
-                <button type="button" onClick={openArticles}>Articles</button>
+                <button type="button" onClick={() => openGrammar('articles')}>Articles</button>
+              <button type="button" onClick={() => openGrammar('verbs')}>Verbs</button>
                 <button type="button" onClick={openSessionSettings}>Tune session</button>
                 <button type="button" onClick={openStudyPlan}>Adjust goal and pace</button>
                 <button type="button" onClick={openActivity}>Your activity</button>
@@ -2726,7 +2737,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
             )}
           </div>
         )}
-        {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : showIntroduction ? (
+        {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : showIntroduction ? (
           <div className="about-introduction">
             <AboutContent introduction onDone={finishIntroduction} />
             {introduction.warning && <p role="status">{introduction.warning}</p>}
@@ -2840,7 +2851,8 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
                 {accountUser ? 'Account settings' : 'Account'}
               </button>
               <button type="button" onClick={handleExportDeck}>Download backup</button>
-              <button type="button" onClick={openArticles}>Articles</button>
+              <button type="button" onClick={() => openGrammar('articles')}>Articles</button>
+              <button type="button" onClick={() => openGrammar('verbs')}>Verbs</button>
               <button type="button" onClick={openSessionSettings}>Tune session</button>
               <button type="button" onClick={openStudyPlan}>Adjust goal and pace</button>
               <button type="button" onClick={openActivity}>Your activity</button>
@@ -2882,7 +2894,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
         </div>
       )}
 
-      {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : showIntroduction ? (
+      {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : showIntroduction ? (
         <div className="about-introduction">
           <AboutContent introduction onDone={finishIntroduction} />
           {introduction.warning && <p role="status">{introduction.warning}</p>}
@@ -3222,7 +3234,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <WordLookupProvider cards={cards} onAdd={addDictionaryWord} onAddStarter={addStarterWord} onSavePlural={saveNounPlural}>
       <div inert={pauseVisible || undefined} aria-hidden={pauseVisible || undefined}>
       {appContent}
-      {accountUser && !companionWorkspaceOpen && !articlesOpen && !showIntroduction && !pauseVisible && (
+      {accountUser && !companionWorkspaceOpen && !articlesOpen && !verbsOpen && !showIntroduction && !pauseVisible && (
         <button className="companion-launcher" type="button" onClick={openCompanionWorkspace} aria-label={unreadMessages > 0 ? `Open companion community, ${unreadMessages > 99 ? 'more than 99' : unreadMessages} unread ${unreadMessages === 1 ? 'message' : 'messages'}` : 'Open companion community'} title="Open companion community">
           <MessagesSquare size={22} strokeWidth={1.8} aria-hidden="true" />
           {unreadMessages > 0 && <span className="companion-launcher-badge" aria-hidden="true">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
