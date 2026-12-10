@@ -48,3 +48,7 @@ The separately GPL-3.0-or-later [offline voice component](./optional/german-voic
 ## Preposition exercises
 
 `src/articlePrepositions.ts` contains 78 original exercises: 26 fixed-case tasks, 36 spatial two-way-preposition tasks and 16 contraction tasks. Noun forms and contexts are authored together, rather than substituted from personal vocabulary. Case government and spatial meaning follow [IDS grammis: Präposition](https://grammis.ids-mannheim.de/sgt/2212) and [Wechselpräpositionen](https://grammis.ids-mannheim.de/progr@mm/6858). The eight contraction mappings were checked against the publisher’s [Lagune grammar overview, page 19](https://legacy.hueber.de/media/36/Lagune_Grammatik_V01.pdf#page=19). No exercises, illustrations or course passages are reproduced from those sources. These references support the grammatical rules, not independent validation of the app’s exercises or scheduling. Non-spatial two-way-preposition patterns and comprehensive contraction usage are outside this collection.
+
+## Verb reference data
+
+`src/verbReference.ts` stores the six present-indicative person/number forms of ten explicitly listed verbs: lernen, machen, schlafen, essen, nehmen, lesen, treffen, sprechen, sehen and fahren. Each lexical record links to its Duden reference. English glosses are short labels, not context-sensitive translations. The forms are a bounded reference corpus, not rules for conjugating arbitrary imports, auxiliary verbs or other tenses. This data-only component is not yet a user-facing verb simulator and does not record study.
