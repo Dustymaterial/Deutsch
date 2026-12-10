@@ -7,8 +7,8 @@ export function articleHints(task: ArticleTask): ArticleHint[] {
   const hints: ArticleHint[] = []
   if (task.roleHint) hints.push({ id: 'role', text: task.roleHint })
   if (task.gender && (task.skill === 'gender' || task.skill === 'form')) hints.push({ id: 'gender', text: `${task.word} is ${genderName(task.gender)}.` })
-  if (task.skill === 'form' && task.grammaticalCase) hints.push({ id: 'case', text: `${task.word} takes ${task.grammaticalCase} here.` })
-  if (task.skill === 'case') hints.push({ id: 'case', text: caseChoices(task).includes('Dativ') ? 'The subject uses Nominativ. Sehen takes an Akkusativ object; helfen and danken take Dativ. Word order alone does not determine case.' : 'The subject uses Nominativ. A direct object of sehen or lesen uses Akkusativ. A phrase identifying the subject after sein uses Nominativ.' })
+  if (task.skill === 'form' && task.grammaticalCase && !task.preposition) hints.push({ id: 'case', text: `${task.word} takes ${task.grammaticalCase} here.` })
+  if (task.skill === 'case' && !task.preposition) hints.push({ id: 'case', text: caseChoices(task).includes('Dativ') ? 'The subject uses Nominativ. Sehen takes an Akkusativ object; helfen and danken take Dativ. Word order alone does not determine case.' : 'The subject uses Nominativ. A direct object of sehen or lesen uses Akkusativ. A phrase identifying the subject after sein uses Nominativ.' })
   if (task.skill === 'reference') hints.push({ id: 'family', text: 'A definite article identifies a known noun. An indefinite article introduces an unidentified one.' })
   if (task.family === 'negative') hints.push({ id:'family', text:'Kein negates an indefinite noun phrase. Its ending follows the noun.' })
   if (task.family === 'possessive') hints.push({ id:'family', text:`The stem points to the owner. Its ending follows the gender, number and case of ${task.word}.${task.stem === 'Ihr' ? ' Formal address uses a capital I.' : ''}` })
@@ -38,7 +38,7 @@ export function articleRepairSteps(task: ArticleTask): ArticleRepairStep[] {
     expected: task.family ?? task.expected, choices: task.family === 'negative' || task.family === 'possessive' ? ['definite','indefinite','negative','possessive'] : ['definite','indefinite'],
     explanation: task.skill === 'reference' ? task.explanation : `This question asks for ${familyLabel(task)}.`,
   })
-  if (task.skill === 'form') steps.push({skill:'form',question:task.answerKind === 'phrase' ? 'Complete the noun phrase.' : 'Complete the sentence.',expected:task.expected,explanation:task.explanation})
+  if (task.skill === 'form') steps.push({skill:'form',question:task.answerKind === 'contraction' ? 'Combine the preposition and article into one word.' : task.answerKind === 'phrase' ? 'Complete the noun phrase.' : 'Complete the sentence.',expected:task.expected,explanation:task.explanation})
   return steps
 }
 export function caseChoices(task:ArticleTask) {
@@ -51,6 +51,7 @@ export function familyLabel(task:ArticleTask) {
     : task.family === 'definite' ? 'the definite article' : 'an indefinite article'
 }
 export function articleInstruction(task:ArticleTask) {
+  if (task.answerKind === 'contraction') return `Combine ${task.preposition} and the definite article into one word`
   if (task.skill === 'gender') return 'Recall the noun’s article'
   if (task.skill === 'case') return `Which case does ${task.word} take?`
   if (task.skill === 'reference') return 'Choose the article family'
@@ -59,9 +60,12 @@ export function articleInstruction(task:ArticleTask) {
   return `Use ${familyLabel(task)}`
 }
 export function articleAnswerLabel(task:ArticleTask) {
-  return task.answerKind === 'phrase' ? 'Noun phrase' : task.skill === 'gender' ? 'Article' : task.skill === 'case'
-    ? caseChoices(task).includes('Dativ') ? 'Nominativ, Akkusativ or Dativ' : 'Nominativ or Akkusativ'
-    : task.skill === 'reference' ? 'Definite or indefinite' : 'Article, or - for none'
+  if (task.skill === 'case') {
+    const choices = caseChoices(task)
+    return `${choices.slice(0,-1).join(', ')} or ${choices.at(-1)}`
+  }
+  return task.answerKind === 'contraction' ? 'Contracted form' : task.answerKind === 'phrase' ? 'Noun phrase'
+    : task.skill === 'gender' ? 'Article' : task.skill === 'reference' ? 'Definite or indefinite' : 'Article, or - for none'
 }
 export function articleChoiceLabel(choice:string) {
   return choice === '—' ? 'No article' : choice === 'negative' ? 'kein' : choice === 'possessive' ? 'Possessive' : choice

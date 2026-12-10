@@ -1,3 +1,4 @@
+import { fixedPrepositionTasks, spatialPrepositionTasks, contractionTasks } from './articlePrepositions.ts'
 import { articleForm, type ArticleCase, type ArticleFamily, type NounArticle, type PossessiveStem } from './articleForms.ts'
 export { articleForm } from './articleForms.ts'
 export type { NounArticle } from './articleForms.ts'
@@ -6,12 +7,12 @@ import type { Card } from './deckImport'
 import { getNounFormInfo } from './nounForms.ts'
 import { articleNouns, type ArticleNoun } from './articleExamples.ts'
 import { articleReviewState, type ArticleProgress, type ArticleSkill } from './articleProgress.mjs'
-export type ArticleTrack = ArticleSkill | 'mixed' | 'contrast' | 'dative' | 'negative' | 'possessive'
+export type ArticleTrack = ArticleSkill | 'mixed' | 'contrast' | 'dative' | 'negative' | 'possessive' | 'prepositions' | 'spatial' | 'contractions'
 export type ArticleTask = {
   key: string; nounId: string; skill: ArticleSkill; word: string; prompt: string; expected: string
   explanation: string; sentence?: string; translation?: string; gender?: NounArticle; meaning?: string
-  family?: ArticleFamily; grammaticalCase?: ArticleCase; stem?: PossessiveStem; accepted?: string[]; caseSensitive?: boolean; answerKind?: 'article' | 'phrase'; answerOptions?: string[]; basePhrase?: string; caseOptions?: ArticleCase[]; plural?: string; card?: Card
-  roleHint?: string; variant?: number; number?: 'singular' | 'plural'; contrast?: ArticleContrast
+  family?: ArticleFamily; grammaticalCase?: ArticleCase; stem?: PossessiveStem; accepted?: string[]; caseSensitive?: boolean; answerKind?: 'article' | 'phrase' | 'contraction'; answerOptions?: string[]; basePhrase?: string; caseOptions?: ArticleCase[]; plural?: string; card?: Card
+  preposition?:string; context?:string; roleHint?: string; variant?: number; number?: 'singular' | 'plural'; contrast?: ArticleContrast
 }
 export type ArticleContrast = {
   nominative: string; accusative: string; nominativeTarget: string; accusativeTarget: string; explanation: string; dative?: string; dativeTarget?: string
@@ -121,6 +122,8 @@ export const referenceTasks: ArticleTask[] = [
 ].map((task,i)=>({...task,key:`reference:v1:${i}`,nounId:`article-${nouns.find(noun => noun.word === task.word)?.id ?? task.word}`,skill:'reference'}))
 export function articlePool(cards:Card[], beginner:boolean, track:ArticleTrack, stem:PossessiveStem='mein') {
   const personal = genderTasks(cards,beginner)
+  const prepositions = track === 'prepositions' ? fixedPrepositionTasks : track === 'spatial' ? spatialPrepositionTasks : track === 'contractions' ? contractionTasks : null
+  if (prepositions) return prepositions.map(task => ({...task,nounId:personal.find(noun => noun.word === task.word && noun.gender === task.gender)?.nounId ?? task.nounId}))
   const nounIds = new Map([...nouns,...dativeNouns].map(noun => [
     `article-${noun.id}`,
     personal.find(task => task.word === noun.word && task.gender === noun.article)?.nounId ?? `article-${noun.id}`,
