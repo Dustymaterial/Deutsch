@@ -277,7 +277,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
       {introduction && <h1>Welcome to Deutsch Deck</h1>}
       <section>
         <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles practises noun gender, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs provides a present-tense reference.</p>
+        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles practises noun gender, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs offers subject-controlled sentence exploration and a present-tense reference.</p>
       </section>
       <section>
         <h2>Learning with others</h2>

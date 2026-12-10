@@ -1,14 +1,21 @@
 import {useEffect,useRef,useState} from 'react'
 import {verbReference} from './verbReference'
 import {verbPronouns} from './verbSubjects'
+import {VerbExplorer} from './VerbExplorer'
 import './VerbsWorkspace.css'
 export default function VerbsWorkspace({onClose}:{onClose:()=>void}) {
+ const [view,setView]=useState<'explore'|'reference'>('explore')
  const [verbId,setVerbId]=useState('schlafen')
  const heading=useRef<HTMLHeadingElement>(null)
  const verb=verbReference.find(item=>item.id===verbId)!
  useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
  return <section className="verbs-workspace" aria-label="Verbs">
   <div className="verbs-heading"><h1 ref={heading} tabIndex={-1}>Verbs</h1><button type="button" className="quiet-button" onClick={onClose}>Back to study</button></div>
+  <div className="verbs-options" role="group" aria-label="Verb workspace view">
+   <button type="button" aria-pressed={view==='explore'} onClick={()=>setView('explore')}><strong>Explore subjects</strong><span>Change the subject and compare sentences.</span></button>
+   <button type="button" aria-pressed={view==='reference'} onClick={()=>setView('reference')}><strong>Verb reference</strong><span>Check the forms of one verb.</span></button>
+  </div>
+  {view==='explore'?<VerbExplorer/>:<>
   <div className="verbs-options" role="group" aria-label="Choose a verb">{verbReference.map(item=><button type="button" key={item.id} aria-pressed={verbId===item.id} onClick={()=>setVerbId(item.id)}><strong lang="de">{item.infinitive}</strong><span>{item.meaning}</span></button>)}</div>
   <p role="status" className="verbs-visually-hidden">Showing {verb.infinitive}</p>
   <div className="deck-shell deck-shell-expanded verbs-deck"><div className="card card-back card-back-3" aria-hidden="true"/><div className="card card-back card-back-2" aria-hidden="true"/>
@@ -21,5 +28,6 @@ export default function VerbsWorkspace({onClose}:{onClose:()=>void}) {
     <a className="verbs-source" href={verb.sources[0]} target="_blank" rel="noreferrer">Duden reference</a>
    </article>
   </div>
+  </>}
  </section>
 }
