@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowUp,ArrowDown} from 'lucide-react'
 import {CopyText} from './CopyText'
 import {sentenceArrangement,type SentenceOrder} from './sentenceConstituents'
@@ -9,16 +9,16 @@ export function SentenceBuilder({frameId,orderId,onCopy}:{frameId:string;orderId
   const [order,setOrder]=useState(()=>example.parts.map(part=>part.id))
   const [shown,setShown]=useState(false)
   const [announcement,setAnnouncement]=useState('')
-  const rows=useRef(new Map<string,HTMLLIElement>())
+  const rows=useRef(new Map<string,HTMLLIElement>()),moved=useRef<string|null>(null)
+  useLayoutEffect(()=>{if(moved.current){rows.current.get(moved.current)?.focus({preventScroll:true});moved.current=null}},[order])
   const exampleHeading=useRef<HTMLHeadingElement>(null)
   const draft=sentenceDraft(frameId,order)!
   useEffect(()=>{if(shown)exampleHeading.current?.focus({preventScroll:true})},[shown])
   const move=(partId:string,direction:-1|1)=>{
     const next=moveSentenceUnit(frameId,order,partId,direction)
     if(!next)return
-    setOrder(next);setShown(false)
+    moved.current=partId;setOrder(next);setShown(false)
     setAnnouncement(`Moved ${draft.parts.find(part=>part.id===partId)!.text} to position ${next.indexOf(partId)+1}.`)
-    requestAnimationFrame(()=>rows.current.get(partId)?.focus({preventScroll:true}))
   }
   return <div className="deck-shell deck-shell-expanded sentences-deck sentence-builder"><div className="card card-back card-back-3" aria-hidden="true"/><div className="card card-back card-back-2" aria-hidden="true"/>
     <article className="flashcard sentences-card">
