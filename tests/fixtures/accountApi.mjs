@@ -381,6 +381,12 @@ try {
   assert.deepEqual(phraseSaved.progress.grammarPractice.attempts.find(a=>a.id===phraseAttempt.id),phraseAttempt)
   assert.equal(await putAliases({...aliasPayload,expectedRevision:phraseSaved.revision}),200,'legacy omission preserves phrase completion')
   assert.equal(await putAliases({...aliasPayload,expectedRevision:phraseSaved.revision+1,grammarPractice:{version:1,attempts:[{...phraseAttempt,id:'invalid-phrase',format:'production'}]}}),400)
+  const contrastBase=(await request('/api/progress',null,learner.cookie)).body
+  const contrastAttempt={id:'context-verb-form',key:'context-phrase:v1:dialogue:v1:verb-contrast:friend-eating',skill:'context-verb-form',format:'completion',at:'2026-12-11T12:00:00Z',response:'isst',correct:true,assisted:false,nextDueAt:'2026-12-12T12:00:00Z'}
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:contrastBase.revision,grammarPractice:{version:1,attempts:[contrastAttempt]}}),200)
+  const contrastSaved=(await request('/api/progress',null,learner.cookie)).body
+  assert.deepEqual(contrastSaved.progress.grammarPractice.attempts.find(a=>a.id===contrastAttempt.id),contrastAttempt)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:contrastSaved.revision}),200,'legacy omission preserves separate verb-form outcomes')
   const savedAliases=(await request('/api/progress',null,learner.cookie)).body.progress.cards[0]
   assert.equal(savedAliases.pluralUpdatedAt,aliasCard.pluralUpdatedAt)
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)

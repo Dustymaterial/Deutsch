@@ -1,8 +1,10 @@
+import {verbContrastFrames} from './verbMeaningContrasts.ts'
+import type {VerbPerson} from './verbReference.ts'
 import {dialogueScenario,type DialogueTopic} from './dialogueScenarios.ts'
 import {makeGrammarSession} from './grammarScheduling.mjs'
 import type {GrammarProgress} from './grammarProgress.mjs'
 type PhraseReply={word:string;variants?:string[];en:string;note:string}
-type PhraseFrame={scenarioId:string;before:string;after:string;fit:PhraseReply[];other:PhraseReply[]}
+export type PhraseFrame={scenarioId:string;before:string;after:string;skill?:'context-verb-form';infinitive?:string;agreement?:VerbPerson;instruction?:string;reason?:'form';fit:PhraseReply[];other:PhraseReply[]}
 const frames:PhraseFrame[]=[
  {scenarioId:'dialogue:v1:first-meeting',before:'Hallo, ich ',after:' Alex.',fit:[{word:'heiße',en:'Hello, my name is Alex.',note:'Heiße introduces the name.'},{word:'bin',en:'Hello, I am Alex.',note:'Bin can also introduce a person by name.'}],other:[{word:'mag',en:'Hello, I like Alex.',note:'This describes liking Alex rather than introducing yourself.'}]},
  {scenarioId:'dialogue:v1:ask-repeat',before:'Können Sie das bitte ',after:'?',fit:[{word:'wiederholen',en:'Can you please repeat that?',note:'Wiederholen asks for the information again.'}],other:[{word:'erklären',en:'Can you please explain that?',note:'This asks for an explanation rather than a repetition.'}]},
@@ -15,10 +17,11 @@ const frames:PhraseFrame[]=[
  {scenarioId:'dialogue:v1:shopping:decline-coffee',before:'Danke, ich möchte ',after:' Kaffee.',fit:[{word:'keinen',en:'Thank you, I would not like any coffee.',note:'Keinen declines the coffee.'}],other:[{word:'einen',en:'Thank you, I would like a coffee.',note:'Einen accepts a coffee instead of declining it.'}]},
  {scenarioId:'dialogue:v1:shopping:confirm-quantity',before:'Ja, ich nehme ',after:' Brötchen.',fit:[{word:'zwei',variants:['2'],en:'Yes, I’ll take two bread rolls.',note:'Zwei confirms the requested quantity.'}],other:[{word:'drei',variants:['3'],en:'Yes, I’ll take three bread rolls.',note:'Drei changes the quantity instead of confirming two.'}]},
 ]
+frames.push(...verbContrastFrames())
 const prefix='context-phrase:v1:'
 const find=(key:string)=>frames.find(frame=>prefix+frame.scenarioId===key)
 const normalize=(value:string)=>value.normalize('NFC').trim().replace(/\s+/gu,' ')
-export function contextPhraseQuestions(){return frames.map(frame=>{const scenario=dialogueScenario(frame.scenarioId)!;return {key:prefix+frame.scenarioId,scenarioId:frame.scenarioId,topic:scenario.topic,subjectId:scenario.topic,skill:'context-phrase' as const,format:'completion' as const,situation:scenario.situation,instruction:scenario.target.instruction,before:frame.before,after:frame.after,turns:scenario.turns.map(({speaker,de})=>({speaker,de})),roles:scenario.roles}})}
+export function contextPhraseQuestions(){return frames.map(frame=>{const scenario=dialogueScenario(frame.scenarioId)!;return {key:prefix+frame.scenarioId,scenarioId:frame.scenarioId,topic:scenario.topic,subjectId:scenario.topic,skill:frame.skill??'context-phrase' as const,format:'completion' as const,situation:scenario.situation,instruction:frame.instruction??scenario.target.instruction,...(frame.infinitive?{infinitive:frame.infinitive,agreement:frame.agreement}:{}),before:frame.before,after:frame.after,turns:scenario.turns.map(({speaker,de})=>({speaker,de})),roles:scenario.roles}})}
 export function contextPhraseQuestion(key:string){return contextPhraseQuestions().find(question=>question.key===key)??null}
 export function contextPhraseExamples(key:string){const frame=find(key);return frame?frame.fit.map(reply=>({de:frame.before+reply.word+frame.after,en:reply.en,word:reply.word,note:reply.note})):null}
 export function gradeContextPhrase(key:string,response:string){
@@ -26,7 +29,7 @@ export function gradeContextPhrase(key:string,response:string){
  if(!frame)return null
  if(typeof response!=='string'||!response.trim()||response.length>60)return {status:'invalid' as const,message:'Enter the missing words, up to 60 characters.'}
  const text=normalize(response)
- for(const [kind,replies] of [['correct',frame.fit],['not-target',frame.other]] as const){const reply=replies.find(item=>[item.word,...(item.variants??[])].some(word=>normalize(word)===text));if(reply)return {status:kind,de:frame.before+reply.word+frame.after,en:reply.en,word:reply.word,note:reply.note}}
+ for(const [kind,replies] of [['correct',frame.fit],['not-target',frame.other]] as const){const reply=replies.find(item=>[item.word,...(item.variants??[])].some(word=>normalize(word)===text));if(reply)return {status:kind,reason:frame.reason??'meaning',de:frame.before+(kind==='not-target'&&frame.reason==='form'?frame.fit[0].word:reply.word)+frame.after,en:kind==='not-target'&&frame.reason==='form'?frame.fit[0].en:reply.en,word:reply.word,note:reply.note}}
  return {status:'unreviewed' as const,message:'This wording is unassessed. Compare an example.'}
 }
 export function makeContextPhraseSession(progress:GrammarProgress,now:number,topic:DialogueTopic|null=null,ahead=false,random=Math.random){return makeGrammarSession(contextPhraseQuestions().filter(question=>!topic||question.topic===topic),progress,now,ahead,random)}

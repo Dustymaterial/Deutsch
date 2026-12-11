@@ -1,3 +1,4 @@
+import {verbMeaningScenarios} from './verbMeaningContrasts.ts'
 import {shoppingScenarios} from './shoppingScenarios.ts'
 export type DialogueTopic='introduction'|'clarification'|'shopping'|'routine'|'planning'|'contrast'
 export type DialogueRole={id:string;label:string}
@@ -32,7 +33,7 @@ const core:DialogueScenario[]=[
   {id:'understood',de:'Danke, ich habe verstanden.',en:'Thank you, I understood.',intent:'acknowledge',note:'This signals understanding rather than requesting repetition.'},
  ],sources:['https://www.duden.de/sprachwissen/sprachratgeber/Hofliche-Aufforderungen','https://www.duden.de/rechtschreibung/wiederholen_wiederholt']},
 ]
-core.push(...shoppingScenarios())
+core.push(...shoppingScenarios(),...verbMeaningScenarios())
 if(new Set(core.map(scenario=>scenario.id)).size!==core.length||!core.every(validDialogueScenario))throw new Error('An authored dialogue scenario is invalid.')
 export function dialogueScenarioOptions(){return core.map(scenario=>({value:scenario.id,label:scenario.title}))}
 export function dialogueScenario(id:string){const scenario=core.find(item=>item.id===id);return scenario?structuredClone(scenario):null}
