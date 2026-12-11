@@ -367,6 +367,13 @@ try {
   assert.equal(sentenceSaved.progress.grammarPractice.attempts.length,repairSaved.attempts.length+2)
   assert.equal(await putAliases({...aliasPayload,expectedRevision:sentenceSaved.revision}),200,'legacy omission preserves sentence attempts')
   assert.equal(await putAliases({...aliasPayload,expectedRevision:sentenceSaved.revision+1,grammarPractice:{version:1,attempts:[{...sentenceAttempt,id:'oversized-sentence',response:'x'.repeat(201)}]}}),400)
+  const contextBase=(await request('/api/progress',null,learner.cookie)).body
+  const contextAttempt={id:'context-choice',key:'context-choice:v1:dialogue:v1:shopping:coffee-request',skill:'context-intent',format:'recognition',at:'2026-12-11T12:00:00Z',response:'coffee-haette',correct:true,assisted:true,help:['context-example'],nextDueAt:'2026-12-11T12:10:00Z'}
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:contextBase.revision,grammarPractice:{version:1,attempts:[contextAttempt]}}),200)
+  const contextSaved=(await request('/api/progress',null,learner.cookie)).body
+  assert.deepEqual(contextSaved.progress.grammarPractice.attempts.find(a=>a.id===contextAttempt.id),contextAttempt)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:contextSaved.revision}),200,'legacy omission preserves context results')
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:contextSaved.revision+1,grammarPractice:{version:1,attempts:[{...contextAttempt,id:'invalid-context',help:['subject-step']}]}}),400)
   const savedAliases=(await request('/api/progress',null,learner.cookie)).body.progress.cards[0]
   assert.equal(savedAliases.pluralUpdatedAt,aliasCard.pluralUpdatedAt)
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)

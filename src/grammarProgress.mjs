@@ -1,7 +1,7 @@
 export const GRAMMAR_STORAGE_KEY='deutsch-grammar-practice-v1'
 export const MAX_GRAMMAR_ATTEMPTS=10000
 export const emptyGrammarProgress=()=>({version:1,attempts:[]})
-const formats={'subject-agreement':'recognition','subject-reference':'recognition','verb-conjugation':'production','sentence-order':'construction','sentence-agreement':'construction','sentence-brackets':'construction','sentence-production':'production'}
+const formats={'subject-agreement':'recognition','subject-reference':'recognition','verb-conjugation':'production','sentence-order':'construction','sentence-agreement':'construction','sentence-brackets':'construction','sentence-production':'production','context-intent':'recognition'}
 const fields=['id','key','skill','format','at','correct','assisted','response','help','checks','nextDueAt','kind','sourceAttemptId']
 const required=['id','key','skill','format','at','correct','assisted','response']
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
@@ -12,11 +12,12 @@ export function isGrammarAttempt(value){
  if(!text(value.id,80)||!/^[a-zA-Z0-9-]+$/.test(value.id)||!text(value.key,2000)||!Object.hasOwn(formats,value.skill)||formats[value.skill]!==value.format)return false
  if(!timestamp(value.at)||typeof value.correct!=='boolean'||typeof value.assisted!=='boolean'||!text(value.response,value.skill.startsWith('sentence-')?200:60)||!value.response.trim())return false
  if(value.nextDueAt!==undefined&&(!timestamp(value.nextDueAt)||Date.parse(value.nextDueAt)<Date.parse(value.at)))return false
- if(value.help!==undefined&&(!Array.isArray(value.help)||value.help.length>1||!value.help.every(id=>['subject-step','guided-follow-up','sentence-example','sentence-repair'].includes(id))||new Set(value.help).size!==value.help.length||value.help.length&&!value.assisted))return false
+ if(value.help!==undefined&&(!Array.isArray(value.help)||value.help.length>1||!value.help.every(id=>['subject-step','guided-follow-up','sentence-example','sentence-repair','context-example'].includes(id))||new Set(value.help).size!==value.help.length||value.help.length&&!value.assisted))return false
  if(value.kind!==undefined&&value.kind!=='repair')return false
  if(value.kind==='repair'){
   if((value.skill!=='verb-conjugation'&&!value.skill.startsWith('sentence-'))||!value.correct||!value.assisted||!text(value.sourceAttemptId,80)||!/^[a-zA-Z0-9-]+$/.test(value.sourceAttemptId)||value.sourceAttemptId===value.id||value.nextDueAt!==undefined||value.help?.length!==1||value.help[0]!== (value.skill.startsWith('sentence-')?'sentence-repair':'guided-follow-up'))return false
  }else if(value.sourceAttemptId!==undefined||(value.help?.includes('guided-follow-up')||value.help?.includes('sentence-repair')))return false
+ if(value.skill==='context-intent')return value.kind===undefined&&value.checks===undefined&&!value.help?.some(id=>id!=='context-example')
  if(value.skill.startsWith('sentence-')){
   if(value.help?.some(id=>!['sentence-example','sentence-repair'].includes(id)))return false
   if(value.kind==='repair'){

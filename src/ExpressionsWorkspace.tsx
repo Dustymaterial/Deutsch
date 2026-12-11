@@ -2,15 +2,19 @@ import {useEffect,useRef,useState} from 'react'
 import {MenuSelect} from './MenuSelect'
 import {CopyText} from './CopyText'
 import {dialogueScenarioOptions,dialogueScenario} from './dialogueScenarios'
+import {ContextPractice,type ContextPracticeProps} from './ContextPractice'
 import './SentencesWorkspace.css'
 import './ExpressionsWorkspace.css'
 const sourceLabel=(source:string)=>source.includes('gfds.de')?'GfdS: möchten and mögen':source.includes('haben_Vollverb')?'Duden: haben':source.includes('moegen')?'Duden: mögen':source.includes('gebrauchen')?'Duden: brauchen':source.includes('wiederholen')?'Duden: wiederholen':'Duden: requests'
-export default function ExpressionsWorkspace({onClose,onCopy}:{onClose:()=>void;onCopy:(text:string)=>void}){
+export default function ExpressionsWorkspace({onClose,onCopy,...practice}:ContextPracticeProps&{onClose:()=>void}){
+ const [view,setView]=useState<'explore'|'practice'>('explore'),[locked,setLocked]=useState(false)
  const [scenarioId,setScenarioId]=useState('dialogue:v1:first-meeting'),[selected,setSelected]=useState<Record<string,string>>({}),[english,setEnglish]=useState(false)
  const heading=useRef<HTMLHeadingElement>(null),scenario=dialogueScenario(scenarioId)!,reply=scenario.replies.find(item=>item.id===selected[scenarioId])
  useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
  return <section className="sentences-workspace expressions-workspace" aria-label="Expressions">
-  <div className="sentences-heading"><h1 ref={heading} tabIndex={-1}>Expressions</h1><button type="button" className="quiet-button" onClick={onClose}>Back to study</button></div>
+  <div className="sentences-heading"><h1 ref={heading} tabIndex={-1}>Expressions</h1><button type="button" className="quiet-button" disabled={locked} onClick={onClose}>Back to study</button></div>
+  <div className="sentences-options" role="group" aria-label="Expression workspace view"><button type="button" disabled={locked} aria-pressed={view==='explore'} onClick={()=>setView('explore')}><strong>Explore replies</strong><span>Compare what different replies mean.</span></button><button type="button" disabled={locked} aria-pressed={view==='practice'} onClick={()=>setView('practice')}><strong>Practice</strong><span>Choose a reply for the situation.</span></button></div>
+  {view==='practice'?<ContextPractice {...practice} onCopy={onCopy} onBusyChange={setLocked}/>:<>
   <div className="sentences-select"><MenuSelect ariaLabel="Dialogue situation" value={scenarioId} options={dialogueScenarioOptions()} onChange={setScenarioId}/></div>
   <p className="sentences-visually-hidden" role="status">Showing {scenario.title}</p>
   <div className="deck-shell deck-shell-expanded sentences-deck"><div className="card card-back card-back-3" aria-hidden="true"/><div className="card card-back card-back-2" aria-hidden="true"/>
@@ -25,5 +29,6 @@ export default function ExpressionsWorkspace({onClose,onCopy}:{onClose:()=>void;
     {scenario.sources.length>0&&<details className="expressions-sources"><summary>Language sources</summary><ul>{scenario.sources.map(source=><li key={source}><a href={source} target="_blank" rel="noreferrer">{sourceLabel(source)}</a></li>)}</ul></details>}
    </article>
   </div>
+  </>}
  </section>
 }

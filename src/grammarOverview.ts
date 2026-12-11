@@ -1,6 +1,6 @@
 import type {GrammarProgress,GrammarSkill} from './grammarProgress.mjs'
 import {grammarAvailability,makeGrammarSession,type GrammarPromptIdentity} from './grammarScheduling.mjs'
-export const grammarSkillLabels:Readonly<Record<GrammarSkill,string>>={'subject-agreement':'Person and number','subject-reference':'Subject reference','verb-conjugation':'Verb forms','sentence-order':'Sentence order','sentence-agreement':'Subject changes','sentence-brackets':'Verb brackets','sentence-production':'Typed sentences'}
+export const grammarSkillLabels:Readonly<Record<GrammarSkill,string>>={'subject-agreement':'Person and number','subject-reference':'Subject reference','verb-conjugation':'Verb forms','sentence-order':'Sentence order','sentence-agreement':'Subject changes','sentence-brackets':'Verb brackets','sentence-production':'Typed sentences','context-intent':'Replies in context'}
 // Scoped observations, not proficiency scores or inferred reasons for an error.
 export function grammarOverview(pool:readonly GrammarPromptIdentity[],progress:GrammarProgress,now:number){
  const tasks=new Map(pool.map(task=>[task.key,task]))
