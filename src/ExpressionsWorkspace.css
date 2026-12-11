@@ -18,3 +18,7 @@
 .context-feedback summary { cursor:pointer; }
 .context-alternative { padding-top:12px; }
 .context-practice-card form .sentences-toggle { margin-top:24px; }
+.context-phrase-frame { margin:12px 0; font:1.4rem/1.6 Georgia,serif; overflow-wrap:anywhere; }
+.context-phrase-frame span { display:inline-block; min-width:42px; color:#6b706b; }
+.context-phrase-help { margin-top:20px; line-height:1.6; }
+.context-phrase-help p>span { display:block; }

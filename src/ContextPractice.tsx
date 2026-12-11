@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
+import {contextTopicChoices} from './contextPracticeOptions'
 import {contextChoiceQuestions,makeContextChoiceSession} from './contextQuestions'
 import {dialogueScenario,type DialogueTopic} from './dialogueScenarios'
 import {grammarAvailability,grammarReviewState} from './grammarScheduling.mjs'
@@ -8,13 +9,14 @@ import type {GrammarAttempt,GrammarProgress} from './grammarProgress.mjs'
 import {commitContextChoice,type ContextSubmission} from './contextStorage'
 import {CopyText} from './CopyText'
 export type ContextPracticeProps={progress:GrammarProgress;onSubmit:(submission:ContextSubmission,write:typeof commitContextChoice)=>ReturnType<typeof commitContextChoice>;onAnswered:(key:string)=>void;onContinue:()=>void;onCopy:(text:string)=>void;onBusyChange?:(busy:boolean)=>void}
-const topics:{value:DialogueTopic|null;label:string;detail:string}[]=[{value:null,label:'Mixed situations',detail:'Combine introductions, clarification and shopping.'},{value:'introduction',label:'Introductions',detail:'Respond when meeting someone.'},{value:'clarification',label:'Clarification',detail:'Ask for repetition.'},{value:'shopping',label:'Shopping',detail:'Distinguish needs, wishes and choices.'}]
+
 export function ContextPractice({progress,onSubmit,onAnswered,onContinue,onCopy,onBusyChange}:ContextPracticeProps){
  const [topic,setTopic]=useState<DialogueTopic|null>(null),[queue,setQueue]=useState<ReturnType<typeof makeContextChoiceSession>|null>(null),[index,setIndex]=useState(0),[answer,setAnswer]=useState('')
  const [assisted,setAssisted]=useState(false),[english,setEnglish]=useState(false),[feedback,setFeedback]=useState<Awaited<ReturnType<typeof commitContextChoice>>|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[results,setResults]=useState<GrammarAttempt[]>([]),[now,setNow]=useState(Date.now)
  const pending=useRef<ContextSubmission|null>(null),operation=useRef(false),heading=useRef<HTMLHeadingElement>(null),task=queue?.[index]
  const allQuestions=useMemo(()=>contextChoiceQuestions(),[])
  const pool=useMemo(()=>allQuestions.filter(question=>!topic||question.topic===topic),[allQuestions,topic])
+ const topics=contextTopicChoices(allQuestions.map(question=>question.topic))
  const availability=useMemo(()=>grammarAvailability(pool,progress,now),[pool,progress,now])
  const overview=useMemo(()=>grammarOverview(pool,progress,now),[pool,progress,now])
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(timer)},[])

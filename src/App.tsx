@@ -286,7 +286,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
       {introduction && <h1>Welcome to Deutsch Deck</h1>}
       <section>
         <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints, private memory notes and practice in noun gender, noun-and-article production, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice. Sentences compares subject-first and time-first statements, keeping multiword units together and the finite verb in second position. Its Verb brackets view explores four separable verbs in statements and yes/no questions. Sentence practice offers bounded phrase construction and typed transformations, with separate results, optional help and guided corrections. Expressions explores introductions, clarification and shopping dialogues. Practice records goal-based reply recognition separately, with several appropriate replies and optional English help.</p>
+        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints, private memory notes and practice in noun gender, noun-and-article production, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice. Sentences compares subject-first and time-first statements, keeping multiword units together and the finite verb in second position. Its Verb brackets view explores four separable verbs in statements and yes/no questions. Sentence practice offers bounded phrase construction and typed transformations, with separate results, optional help and guided corrections. Expressions explores introductions, clarification and shopping dialogues. Practice records goal-based reply recognition and constrained reply completion separately, with authored alternatives and optional help.</p>
       </section>
       <section>
         <h2>Learning with others</h2>
@@ -2695,6 +2695,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
 
   const expressionsWorkspace = <Suspense fallback={<p role="status">Opening Expressions…</p>}><ExpressionsWorkspace onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
     onSubmit={(submission,write)=>{const identity=accountIdentity.current;return write(submission,()=>accountIdentity.current===identity)}}
+    onPhraseSubmit={(submission,write)=>{const identity=accountIdentity.current;return write(submission,()=>accountIdentity.current===identity)}}
     onAnswered={key=>recordCompletedWord(`expressions:${key}`,'expressions',true)}
     onContinue={()=>changePause(state=>startPendingPause(state,Date.now()))}
   /></Suspense>
