@@ -286,7 +286,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
       {introduction && <h1>Welcome to Deutsch Deck</h1>}
       <section>
         <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints, private memory notes and practice in noun gender, noun-and-article production, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice. Sentences compares subject-first and time-first statements, keeping multiword units together and the finite verb in second position. Its Verb brackets view explores four separable verbs in statements and yes/no questions. Sentence practice offers bounded phrase construction and typed transformations, with separate results, optional help and guided corrections. Expressions explores introductions, clarification and shopping dialogues, comparing replies against an explicit situation and goal.</p>
+        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints, private memory notes and practice in noun gender, noun-and-article production, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice. Sentences compares subject-first and time-first statements, keeping multiword units together and the finite verb in second position. Its Verb brackets view explores four separable verbs in statements and yes/no questions. Sentence practice offers bounded phrase construction and typed transformations, with separate results, optional help and guided corrections. Expressions explores introductions, clarification and shopping dialogues. Practice records goal-based reply recognition separately, with several appropriate replies and optional English help.</p>
       </section>
       <section>
         <h2>Learning with others</h2>
@@ -1360,7 +1360,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     }
   }
   const deckMenu = useRef<HTMLDetailsElement>(null)
-  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|'sentences'|'expressions'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : loadedPause.resumeActivity === 'verbs' ? 'verbs' : loadedPause.resumeActivity === 'sentences' ? 'sentences' : null)
+  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|'sentences'|'expressions'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : loadedPause.resumeActivity === 'verbs' ? 'verbs' : loadedPause.resumeActivity === 'sentences' ? 'sentences' : loadedPause.resumeActivity === 'expressions' ? 'expressions' : null)
   const articlesOpen = grammarWorkspace === 'articles'
   const verbsOpen = grammarWorkspace === 'verbs'
   const expressionsOpen = grammarWorkspace === 'expressions'
@@ -1368,7 +1368,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   const grammarHistoryEntry = useRef<string | null>(null)
   const [struggledWith, setStruggledWith] = useState<RecallField[]>([])
   const [studyMode, setStudyMode] = useState<ReviewMode>(
-    loadedPause.resumeActivity && loadedPause.resumeActivity !== 'learn' && loadedPause.resumeActivity !== 'articles' && loadedPause.resumeActivity !== 'verbs' && loadedPause.resumeActivity !== 'sentences' ? loadedPause.resumeActivity : 'recall',
+    loadedPause.resumeActivity && loadedPause.resumeActivity !== 'learn' && loadedPause.resumeActivity !== 'articles' && loadedPause.resumeActivity !== 'verbs' && loadedPause.resumeActivity !== 'sentences' && loadedPause.resumeActivity !== 'expressions' ? loadedPause.resumeActivity : 'recall',
   )
   const [learnOpen, setLearnOpen] = useState(
     () => loadedPause.resumeActivity ? loadedPause.resumeActivity === 'learn'
@@ -2693,7 +2693,11 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <p>{dueFirstReviewCount ? `${dueFirstReviewCount} ${dueFirstReviewCount === 1 ? 'word is' : 'words are'} ready to review.` : `${nextFirstReviewCount} ${nextFirstReviewCount === 1 ? 'word is' : 'words are'} coming up for review.`}</p>
   </details>
 
-  const expressionsWorkspace = <Suspense fallback={<p role="status">Opening Expressions…</p>}><ExpressionsWorkspace onClose={closeGrammar} onCopy={copyText}/></Suspense>
+  const expressionsWorkspace = <Suspense fallback={<p role="status">Opening Expressions…</p>}><ExpressionsWorkspace onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
+    onSubmit={(submission,write)=>{const identity=accountIdentity.current;return write(submission,()=>accountIdentity.current===identity)}}
+    onAnswered={key=>recordCompletedWord(`expressions:${key}`,'expressions',true)}
+    onContinue={()=>changePause(state=>startPendingPause(state,Date.now()))}
+  /></Suspense>
   const sentencesWorkspace = <Suspense fallback={<p role="status">Opening Sentences…</p>}><SentencesWorkspace onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
     onSubmit={async submission=>{const identity=accountIdentity.current;const {commitSentenceAnswer}=await import('./sentenceStorage');return commitSentenceAnswer(submission,()=>accountIdentity.current===identity)}}
     onRepair={async attempt=>{const identity=accountIdentity.current;const {storeSentenceRepair}=await import('./sentenceStorage');await storeSentenceRepair(attempt,()=>accountIdentity.current===identity)}}

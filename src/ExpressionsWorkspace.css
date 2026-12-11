@@ -11,3 +11,10 @@
 .expressions-sources summary { cursor:pointer; }
 .expressions-sources ul { margin:10px 0 0; padding-left:20px; }
 .expressions-sources a { color:var(--ink); }
+.context-choice-translation { display:block; margin-top:6px; color:#6b706b; font-size:.9rem; }
+.context-feedback { margin-top:20px; line-height:1.6; }
+.context-feedback .copy-text { margin:6px 0; }
+.context-feedback details { margin:20px 0; }
+.context-feedback summary { cursor:pointer; }
+.context-alternative { padding-top:12px; }
+.context-practice-card form .sentences-toggle { margin-top:24px; }
