@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {dialogueScenarioOptions,dialogueScenario,dialoguePrompt,validDialogueScenario} from '../src/dialogueScenarios.ts'
 test('authored dialogue scenarios retain explicit roles, situation, intended meaning and appropriate alternatives',()=>{
- assert.equal(dialogueScenarioOptions().length,2)
+ assert.equal(dialogueScenarioOptions().length,10)
  for(const {value} of dialogueScenarioOptions()){
   const scenario=dialogueScenario(value);assert.ok(validDialogueScenario(scenario));assert.ok(scenario.roles.some(role=>role.id===scenario.target.speaker))
   assert.ok(scenario.replies.filter(reply=>reply.intent===scenario.target.intent).length>=2)
