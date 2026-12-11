@@ -1,3 +1,4 @@
+import {contextTopicMatches} from './contextPracticeOptions'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {contextTopicChoices} from './contextPracticeOptions'
 import {contextChoiceQuestions,makeContextChoiceSession} from './contextQuestions'
@@ -16,7 +17,7 @@ export function ContextPractice({progress,onSubmit,onAnswered,onContinue,onCopy,
  const [assisted,setAssisted]=useState(false),[english,setEnglish]=useState(false),[feedback,setFeedback]=useState<Awaited<ReturnType<typeof commitContextChoice>>|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[results,setResults]=useState<GrammarAttempt[]>([]),[now,setNow]=useState(Date.now)
  const pending=useRef<ContextSubmission|null>(null),operation=useRef(false),heading=useRef<HTMLHeadingElement>(null),task=queue?.[index]
  const allQuestions=useMemo(()=>contextChoiceQuestions(),[])
- const pool=useMemo(()=>allQuestions.filter(question=>!topic||question.topic===topic),[allQuestions,topic])
+ const pool=useMemo(()=>allQuestions.filter(question=>contextTopicMatches(question.topic,topic)),[allQuestions,topic])
  const topics=contextTopicChoices(allQuestions.map(question=>question.topic))
  const availability=useMemo(()=>grammarAvailability(pool,progress,now),[pool,progress,now])
  const overview=useMemo(()=>grammarOverview(pool,progress,now),[pool,progress,now])

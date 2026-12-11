@@ -1,3 +1,4 @@
+import {contextTopicMatches} from './contextPracticeOptions.ts'
 import {dialogueScenarioOptions,dialogueScenario,dialoguePrompt,type DialogueTopic} from './dialogueScenarios.ts'
 import {makeGrammarSession} from './grammarScheduling.mjs'
 import type {GrammarProgress} from './grammarProgress.mjs'
@@ -11,6 +12,6 @@ export function gradeContextChoice(key:string,response:string){
  return {correct:reply.intent===scenario.target.intent,reply:structuredClone(reply),alternatives:scenario.replies.filter(item=>item.intent===scenario.target.intent).map(item=>({...item})),explanation:reply.note}
 }
 export function makeContextChoiceSession(progress:GrammarProgress,now:number,topic:DialogueTopic|null=null,ahead=false,random=Math.random){
- const pool=contextChoiceQuestions().filter(question=>!topic||question.topic===topic)
+ const pool=contextChoiceQuestions().filter(question=>contextTopicMatches(question.topic,topic))
  return makeGrammarSession(pool,progress,now,ahead,random).map(question=>{const choices=question.choices.map(choice=>({...choice}));for(let index=choices.length-1;index>0;index--){const other=Math.floor(random()*(index+1));[choices[index],choices[other]]=[choices[other],choices[index]]}return {...question,choices}})
 }

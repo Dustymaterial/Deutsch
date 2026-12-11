@@ -1,3 +1,5 @@
+import {laterFrames} from './laterExpressions.ts'
+import {contextTopicMatches} from './contextPracticeOptions.ts'
 import {capitalizationFrames} from './capitalizationContexts.ts'
 import {timingFrames} from './timingContrasts.ts'
 import {verbContrastFrames} from './verbMeaningContrasts.ts'
@@ -19,7 +21,7 @@ const frames:PhraseFrame[]=[
  {scenarioId:'dialogue:v1:shopping:decline-coffee',before:'Danke, ich möchte ',after:' Kaffee.',fit:[{word:'keinen',en:'Thank you, I would not like any coffee.',note:'Keinen declines the coffee.'}],other:[{word:'einen',en:'Thank you, I would like a coffee.',note:'Einen accepts a coffee instead of declining it.'}]},
  {scenarioId:'dialogue:v1:shopping:confirm-quantity',before:'Ja, ich nehme ',after:' Brötchen.',fit:[{word:'zwei',variants:['2'],en:'Yes, I’ll take two bread rolls.',note:'Zwei confirms the requested quantity.'}],other:[{word:'drei',variants:['3'],en:'Yes, I’ll take three bread rolls.',note:'Drei changes the quantity instead of confirming two.'}]},
 ]
-frames.push(...verbContrastFrames(),...timingFrames(),...capitalizationFrames())
+frames.push(...verbContrastFrames(),...timingFrames(),...capitalizationFrames(),...laterFrames())
 const prefix='context-phrase:v1:'
 const find=(key:string)=>frames.find(frame=>prefix+frame.scenarioId===key)
 const normalize=(value:string)=>value.normalize('NFC').trim().replace(/\s+/gu,' ')
@@ -34,4 +36,4 @@ export function gradeContextPhrase(key:string,response:string){
  for(const [kind,replies] of [['correct',frame.fit],['not-target',frame.other]] as const){const reply=replies.find(item=>[item.word,...(item.variants??[])].some(word=>normalize(word)===text));if(reply)return {status:kind,reason:frame.reason??'meaning',de:frame.before+(kind==='not-target'&&frame.reason==='form'?frame.fit[0].word:reply.word)+frame.after,en:kind==='not-target'&&frame.reason==='form'?frame.fit[0].en:reply.en,word:reply.word,note:reply.note}}
  return {status:'unreviewed' as const,message:'This wording is unassessed. Compare an example.'}
 }
-export function makeContextPhraseSession(progress:GrammarProgress,now:number,topic:DialogueTopic|null=null,ahead=false,random=Math.random){return makeGrammarSession(contextPhraseQuestions().filter(question=>!topic||question.topic===topic),progress,now,ahead,random)}
+export function makeContextPhraseSession(progress:GrammarProgress,now:number,topic:DialogueTopic|null=null,ahead=false,random=Math.random){return makeGrammarSession(contextPhraseQuestions().filter(question=>contextTopicMatches(question.topic,topic)),progress,now,ahead,random)}

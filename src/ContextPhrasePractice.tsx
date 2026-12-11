@@ -1,3 +1,4 @@
+import {contextTopicMatches} from './contextPracticeOptions'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {contextPhraseQuestions,contextPhraseExamples,gradeContextPhrase,makeContextPhraseSession} from './contextPhrases'
 import {contextTopicChoices} from './contextPracticeOptions'
@@ -14,7 +15,7 @@ export function ContextPhrasePractice({progress,onPhraseSubmit,onAnswered,onCont
  const [topic,setTopic]=useState<DialogueTopic|null>(null),[queue,setQueue]=useState<ReturnType<typeof makeContextPhraseSession>|null>(null),[index,setIndex]=useState(0),[answer,setAnswer]=useState(''),[help,setHelp]=useState(false),[feedback,setFeedback]=useState<Awaited<ReturnType<typeof commitContextPhrase>>|null>(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[results,setResults]=useState<GrammarAttempt[]>([]),[now,setNow]=useState(Date.now)
  const pending=useRef<ContextSubmission|null>(null),operation=useRef(false),heading=useRef<HTMLHeadingElement>(null),task=queue?.[index]
  const all=useMemo(()=>contextPhraseQuestions(),[])
- const pool=useMemo(()=>all.filter(question=>!topic||question.topic===topic),[all,topic])
+ const pool=useMemo(()=>all.filter(question=>contextTopicMatches(question.topic,topic)),[all,topic])
  const availability=useMemo(()=>grammarAvailability(pool,progress,now),[pool,progress,now])
  const overview=useMemo(()=>grammarOverview(pool,progress,now),[pool,progress,now])
  const topics=contextTopicChoices(all.map(question=>question.topic))
