@@ -1,6 +1,7 @@
 import {Fragment,useEffect,useRef,useState} from 'react'
 import {MenuSelect} from './MenuSelect'
 import {CopyText} from './CopyText'
+import {SentenceBuilder} from './SentenceBuilder.tsx'
 import {sentenceFrameOptions,sentenceArrangement,type SentenceOrder} from './sentenceConstituents'
 import './SentencesWorkspace.css'
 
@@ -8,18 +9,23 @@ export default function SentencesWorkspace({onClose,onCopy}:{onClose:()=>void;on
   const [frameId,setFrameId]=useState('lernen-heute-v1')
   const [orderId,setOrderId]=useState<SentenceOrder['id']>('subject-first')
   const [fields,setFields]=useState(false)
+  const [builder,setBuilder]=useState(false)
   const heading=useRef<HTMLHeadingElement>(null)
   const view=sentenceArrangement(frameId,orderId)!
   useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
   return <section className="sentences-workspace" aria-label="Sentences">
     <div className="sentences-heading"><h1 ref={heading} tabIndex={-1}>Sentences</h1><button className="quiet-button" type="button" onClick={onClose}>Back to study</button></div>
+    <div className="sentences-options" role="group" aria-label="Sentence workspace view">
+      <button type="button" aria-pressed={!builder} onClick={()=>setBuilder(false)}><strong>Explore order</strong><span>Compare sentence fields and verb position.</span></button>
+      <button type="button" aria-pressed={builder} onClick={()=>setBuilder(true)}><strong>Move units</strong><span>Rearrange whole phrases and compare an example.</span></button>
+    </div>
     <div className="sentences-select"><MenuSelect ariaLabel="Sentence example" value={frameId} options={sentenceFrameOptions()} onChange={setFrameId}/></div>
     <div className="sentences-options" role="group" aria-label="Sentence order">
       <button type="button" aria-pressed={orderId==='subject-first'} onClick={()=>setOrderId('subject-first')}><strong>Subject first</strong><span>Begin with who or what the sentence is about.</span></button>
       <button type="button" aria-pressed={orderId==='time-first'} onClick={()=>setOrderId('time-first')}><strong>Time first</strong><span>Begin with when it happens.</span></button>
     </div>
-    <p role="status" className="sentences-visually-hidden">{view.de} {orderId==='time-first'?'The time unit is first.':'The subject is first.'} The finite verb is second.</p>
-    <div className="deck-shell deck-shell-expanded sentences-deck"><div className="card card-back card-back-3" aria-hidden="true"/><div className="card card-back card-back-2" aria-hidden="true"/>
+    {!builder && <p role="status" className="sentences-visually-hidden">{view.de} {orderId==='time-first'?'The time unit is first.':'The subject is first.'} The finite verb is second.</p>}
+    {builder?<SentenceBuilder key={`${frameId}:${orderId}`} frameId={frameId} orderId={orderId} onCopy={onCopy}/>:<div className="deck-shell deck-shell-expanded sentences-deck"><div className="card card-back card-back-3" aria-hidden="true"/><div className="card card-back card-back-2" aria-hidden="true"/>
       <article className="flashcard sentences-card">
         <div className="card-header"><span className="tag">Statement</span></div>
         <CopyText as="h2" text={view.de} label="Copy German sentence" onCopy={onCopy}>{view.parts.map((part,index)=><Fragment key={part.id}>{index>0?' ':''}{part.role==='finite-verb'?<mark>{part.text}</mark>:<span>{part.text}</span>}{index===view.parts.length-1?'.':''}</Fragment>)}</CopyText>
@@ -34,6 +40,6 @@ export default function SentencesWorkspace({onClose,onCopy}:{onClose:()=>void;on
         </dl>}
         <a className="sentences-source" href={view.source} target="_blank" rel="noreferrer">Grammar source</a>
       </article>
-    </div>
+    </div>}
   </section>
 }
