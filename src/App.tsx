@@ -1,3 +1,4 @@
+import type {PeerFeedbackDraft} from './peerFeedback'
 import type { GrammarSubmission } from './grammarStorage'
 import {withArticleMnemonic,mnemonicWord,restoreArticleMnemonics} from './articleMnemonic.mjs'
 import type { GrammarAttempt } from './grammarProgress.mjs'
@@ -83,6 +84,7 @@ import { cardFromStarterEntry, createSeedDeck, loadStarterPack, makeCard, type L
 import './App.css'
 
 const VerbsWorkspace = lazy(() => import('./VerbsWorkspace'))
+const PeerFeedbackShare = lazy(() => import('./PeerFeedbackShare'))
 const ExpressionsWorkspace = lazy(() => import('./ExpressionsWorkspace'))
 const SentencesWorkspace = lazy(() => import('./SentencesWorkspace'))
 const ArticlesWorkspace = lazy(() => import('./ArticlesWorkspace'))
@@ -2693,13 +2695,15 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <p>{dueFirstReviewCount ? `${dueFirstReviewCount} ${dueFirstReviewCount === 1 ? 'word is' : 'words are'} ready to review.` : `${nextFirstReviewCount} ${nextFirstReviewCount === 1 ? 'word is' : 'words are'} coming up for review.`}</p>
   </details>
 
-  const expressionsWorkspace = <Suspense fallback={<p role="status">Opening Expressions…</p>}><ExpressionsWorkspace onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
+  const renderFeedbackShare = accountUser?.emailVerified ? (draft:PeerFeedbackDraft) => <Suspense fallback={null}><PeerFeedbackShare key={accountUser.id+':'+draft.context+':'+draft.answer} accountId={accountUser.id} isCurrent={()=>accountIdentity.current===accountUser.email} draft={draft} outbox={chatOutbox}/></Suspense> : undefined
+
+  const expressionsWorkspace = <Suspense fallback={<p role="status">Opening Expressions…</p>}><ExpressionsWorkspace renderFeedbackShare={renderFeedbackShare} onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
     onSubmit={(submission,write)=>{const identity=accountIdentity.current;return write(submission,()=>accountIdentity.current===identity)}}
     onPhraseSubmit={(submission,write)=>{const identity=accountIdentity.current;return write(submission,()=>accountIdentity.current===identity)}}
     onAnswered={key=>recordCompletedWord(`expressions:${key}`,'expressions',true)}
     onContinue={()=>changePause(state=>startPendingPause(state,Date.now()))}
   /></Suspense>
-  const sentencesWorkspace = <Suspense fallback={<p role="status">Opening Sentences…</p>}><SentencesWorkspace onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
+  const sentencesWorkspace = <Suspense fallback={<p role="status">Opening Sentences…</p>}><SentencesWorkspace renderFeedbackShare={renderFeedbackShare} onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
     onSubmit={async submission=>{const identity=accountIdentity.current;const {commitSentenceAnswer}=await import('./sentenceStorage');return commitSentenceAnswer(submission,()=>accountIdentity.current===identity)}}
     onRepair={async attempt=>{const identity=accountIdentity.current;const {storeSentenceRepair}=await import('./sentenceStorage');await storeSentenceRepair(attempt,()=>accountIdentity.current===identity)}}
     onAnswered={id=>recordCompletedWord(`sentences:${id}`,'sentences',true)}

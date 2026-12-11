@@ -204,3 +204,5 @@ Use **Deutsch by TFRI** as the repository-facing project identity and **Deutsch*
 - Routine/family expression contexts specify the referent, origin versus residence, activity and time. Pronoun alternatives inherit only the authored context, never inferred gender or number from a name. The corpus adapter adds metadata only; every sentence, accepted phrase and contrast remains authored.
 
 - Price and appointment contexts provide explicit fictional amounts, days and times. Accept authored number variants without changing meaning; halb drei is 14:30 only in the supplied afternoon context. Keep availability and proposals distinct and do not infer real appointments or create calendar events.
+
+- Optional sentence-feedback sharing is an explicit editable private message to a chosen connected companion. Share only the selected context and learner sentence, never journal scores, due dates or wider progress. Load recipients only on request, retain drafts and outbox retry identity, recheck account scope before enqueue, and reuse server membership/rate limits and peer correction UI. No automatic send, grade or deck edit.

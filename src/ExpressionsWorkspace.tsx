@@ -9,7 +9,7 @@ import {ContextPractice,type ContextPracticeProps} from './ContextPractice'
 import './SentencesWorkspace.css'
 import './ExpressionsWorkspace.css'
 const sourceLabel=(source:string)=>source.includes('konjunktiv-1-oder-2')?'Duden: Konjunktiv':source.includes('/konjugation/haben')?'Duden: haben forms':source.includes('schon_bereits')?'Duden: schon':source.includes('noch_nun')?'Duden: noch':source.endsWith('/immer_noch')?'Duden: immer noch':source.includes('/konjugation/sein')?'Duden: sein':source.endsWith('/essen')?'Duden: essen':source.includes('gfds.de')?'GfdS: möchten and mögen':source.includes('haben_Vollverb')?'Duden: haben':source.includes('moegen')?'Duden: mögen':source.includes('gebrauchen')?'Duden: brauchen':source.includes('wiederholen')?'Duden: wiederholen':source.includes('Hofliche-Aufforderungen')?'Duden: requests':new URL(source).hostname
-export default function ExpressionsWorkspace({onClose,onCopy,...practice}:ContextPracticeProps&Pick<ContextPhraseProps,'onPhraseSubmit'>&{onClose:()=>void}){
+export default function ExpressionsWorkspace({onClose,onCopy,...practice}:ContextPracticeProps&Pick<ContextPhraseProps,'onPhraseSubmit'|'renderFeedbackShare'>&{onClose:()=>void}){
  const [view,setView]=useState<'explore'|'practice'|'complete'|'reference'>('explore'),[locked,setLocked]=useState(false)
  const [scenarioId,setScenarioId]=useState('dialogue:v1:first-meeting'),[selected,setSelected]=useState<Record<string,string>>({}),[english,setEnglish]=useState(false)
  const heading=useRef<HTMLHeadingElement>(null),scenario=dialogueScenario(scenarioId)!,reply=scenario.replies.find(item=>item.id===selected[scenarioId])
