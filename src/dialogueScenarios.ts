@@ -1,3 +1,4 @@
+import {planningScenarios} from './planningScenarios.ts'
 import {routineScenarios} from './routineScenarios.ts'
 import {laterScenarios} from './laterExpressions.ts'
 import {capitalizationScenarios} from './capitalizationContexts.ts'
@@ -37,7 +38,7 @@ const core:DialogueScenario[]=[
   {id:'understood',de:'Danke, ich habe verstanden.',en:'Thank you, I understood.',intent:'acknowledge',note:'This signals understanding rather than requesting repetition.'},
  ],sources:['https://www.duden.de/sprachwissen/sprachratgeber/Hofliche-Aufforderungen','https://www.duden.de/rechtschreibung/wiederholen_wiederholt']},
 ]
-core.push(...shoppingScenarios(),...verbMeaningScenarios(),...timingScenarios(),...capitalizationScenarios(),...laterScenarios(),...routineScenarios())
+core.push(...shoppingScenarios(),...verbMeaningScenarios(),...timingScenarios(),...capitalizationScenarios(),...laterScenarios(),...routineScenarios(),...planningScenarios())
 if(new Set(core.map(scenario=>scenario.id)).size!==core.length||!core.every(validDialogueScenario))throw new Error('An authored dialogue scenario is invalid.')
 export function dialogueScenarioOptions(){return core.map(scenario=>({value:scenario.id,label:scenario.title}))}
 export function dialogueScenario(id:string){const scenario=core.find(item=>item.id===id);return scenario?structuredClone(scenario):null}

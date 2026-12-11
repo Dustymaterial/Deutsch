@@ -202,3 +202,5 @@ Use **Deutsch by TFRI** as the repository-facing project identity and **Deutsch*
 - Later Expressions contrasts require explicit topic selection. Exclude later tasks from default mixed availability, results and session pools. Hatte reports a past fact while hätte is Konjunktiv II, not simply a past-tense spelling variant. Preserve umlauts and old keys; unreviewed wording remains unassessed.
 
 - Routine/family expression contexts specify the referent, origin versus residence, activity and time. Pronoun alternatives inherit only the authored context, never inferred gender or number from a name. The corpus adapter adds metadata only; every sentence, accepted phrase and contrast remains authored.
+
+- Price and appointment contexts provide explicit fictional amounts, days and times. Accept authored number variants without changing meaning; halb drei is 14:30 only in the supplied afternoon context. Keep availability and proposals distinct and do not infer real appointments or create calendar events.

@@ -114,3 +114,5 @@ Capitalization/reference examples are original. Forms and distinctions were chec
 The original later appointment contrasts use [Duden haben forms](https://www.duden.de/konjugation/haben_Vollverb) and [Konjunktiv functions](https://www.duden.de/sprachwissen/sprachratgeber/konjunktiv-1-oder-2). The examples do not imply that Konjunktiv II is inherently a past-time form.
 
 Family and routine dialogues are original, with forms checked against Duden [wohnen](https://www.duden.de/konjugation/wohnen), [kommen](https://www.duden.de/konjugation/kommen), and the existing checked lesen/aufstehen reference. Personal facts and people are fictional; scenarios are not course excerpts.
+
+Price and planning dialogues are original fictional scenarios. Time usage and vocabulary were checked against Duden [Uhr](https://www.duden.de/rechtschreibung/Uhr), [Termin](https://www.duden.de/rechtschreibung/Termin), and [Preis](https://www.duden.de/rechtschreibung/Preis). No real booking or price data is used.
