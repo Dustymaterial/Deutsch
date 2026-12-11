@@ -2,6 +2,7 @@ import {Fragment,useEffect,useRef,useState} from 'react'
 import {MenuSelect} from './MenuSelect'
 import {CopyText} from './CopyText'
 import {SentenceBuilder} from './SentenceBuilder.tsx'
+import {SeparableExplorer,type SeparableSelection} from './SeparableExplorer'
 import {sentenceFrameOptions,sentenceArrangement,type SentenceOrder} from './sentenceConstituents'
 import './SentencesWorkspace.css'
 
@@ -9,16 +10,20 @@ export default function SentencesWorkspace({onClose,onCopy}:{onClose:()=>void;on
   const [frameId,setFrameId]=useState('lernen-heute-v1')
   const [orderId,setOrderId]=useState<SentenceOrder['id']>('subject-first')
   const [fields,setFields]=useState(false)
-  const [builder,setBuilder]=useState(false)
+  const [mode,setMode]=useState<'explore'|'build'|'brackets'>('explore')
+  const [separable,setSeparable]=useState<SeparableSelection>({frameId:'aufstehen-sieben-v1',order:'subject-first',fields:false})
+  const builder=mode==='build'
   const heading=useRef<HTMLHeadingElement>(null)
   const view=sentenceArrangement(frameId,orderId)!
   useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
   return <section className="sentences-workspace" aria-label="Sentences">
     <div className="sentences-heading"><h1 ref={heading} tabIndex={-1}>Sentences</h1><button className="quiet-button" type="button" onClick={onClose}>Back to study</button></div>
     <div className="sentences-options" role="group" aria-label="Sentence workspace view">
-      <button type="button" aria-pressed={!builder} onClick={()=>setBuilder(false)}><strong>Explore order</strong><span>Compare sentence fields and verb position.</span></button>
-      <button type="button" aria-pressed={builder} onClick={()=>setBuilder(true)}><strong>Move units</strong><span>Rearrange whole phrases and compare an example.</span></button>
+      <button type="button" aria-pressed={mode==='explore'} onClick={()=>setMode('explore')}><strong>Explore order</strong><span>Compare sentence fields and verb position.</span></button>
+      <button type="button" aria-pressed={builder} onClick={()=>setMode('build')}><strong>Move units</strong><span>Rearrange whole phrases and compare an example.</span></button>
+      <button type="button" aria-pressed={mode==='brackets'} onClick={()=>setMode('brackets')}><strong>Verb brackets</strong><span>Explore separable verbs in statements and questions.</span></button>
     </div>
+    {mode==='brackets'?<SeparableExplorer selection={separable} onChange={setSeparable} onCopy={onCopy}/>:<>
     <div className="sentences-select"><MenuSelect ariaLabel="Sentence example" value={frameId} options={sentenceFrameOptions()} onChange={setFrameId}/></div>
     <div className="sentences-options" role="group" aria-label="Sentence order">
       <button type="button" aria-pressed={orderId==='subject-first'} onClick={()=>setOrderId('subject-first')}><strong>Subject first</strong><span>Begin with who or what the sentence is about.</span></button>
@@ -41,5 +46,6 @@ export default function SentencesWorkspace({onClose,onCopy}:{onClose:()=>void;on
         <a className="sentences-source" href={view.source} target="_blank" rel="noreferrer">Grammar source</a>
       </article>
     </div>}
+    </>}
   </section>
 }

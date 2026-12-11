@@ -20,6 +20,8 @@
 .sentences-fields dt { color:#6b706b; font-size:.85rem; }
 .sentences-fields dd { margin:6px 0 0; line-height:1.6; overflow-wrap:anywhere; }
 .sentences-source { display:inline-block; margin-top:24px; color:var(--ink); }
+.sentences-sources { display:flex; flex-wrap:wrap; gap:16px; margin-top:24px; }
+.sentences-sources a { color:var(--ink); }
 .sentences-workspace button:focus-visible,.sentences-workspace a:focus-visible { outline:3px solid #74897b; outline-offset:3px; }
 .sentences-visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .sentences-draft-label { margin:24px 0 0; color:#6b706b; }
