@@ -4,7 +4,7 @@ export type PauseSettings = {
   seconds: 30 | 60 | 120
 }
 
-export type PauseActivity = 'learn' | 'recall' | 'choice' | 'production' | 'articles' | 'verbs'
+export type PauseActivity = 'learn' | 'recall' | 'choice' | 'production' | 'articles' | 'verbs' | 'sentences'
 
 export type PauseState = {
   settings: PauseSettings
@@ -32,7 +32,7 @@ export const isPauseState = (value: unknown): value is PauseState => {
     state.completedIds.every((id) => typeof id === 'string') &&
     new Set(state.completedIds).size === state.completedIds.length &&
     typeof state.pending === 'boolean' &&
-    (state.activity === undefined || ['learn', 'recall', 'choice', 'production', 'articles', 'verbs'].includes(state.activity)) &&
+    (state.activity === undefined || ['learn', 'recall', 'choice', 'production', 'articles', 'verbs', 'sentences'].includes(state.activity)) &&
     (state.until === null || (typeof state.until === 'number' && Number.isFinite(state.until))) &&
     !(state.pending && state.until !== null))
 }

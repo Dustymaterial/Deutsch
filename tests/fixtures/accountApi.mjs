@@ -356,6 +356,17 @@ try {
   const repairSaved=(await request('/api/progress',null,learner.cookie)).body.progress.grammarPractice
   assert.deepEqual(repairSaved.attempts.find(a=>a.id===grammarRepair.id),grammarRepair)
   assert.equal(repairSaved.attempts.find(a=>a.id===grammarAttempt.id).nextDueAt,grammarAttempt.nextDueAt)
+  const sentenceBase=(await request('/api/progress',null,learner.cookie)).body
+  const sentenceAttempt={id:'sentence-typed',key:'sentence-typed:v1:statement-transform:v1:lernen-heute-v1:subject-first',skill:'sentence-production',format:'production',at:'2026-12-11T12:00:00Z',response:'Heute lerne ich Deutsch.',correct:false,assisted:false,nextDueAt:'2026-12-11T12:10:00Z'}
+  const sentenceRepair={...sentenceAttempt,id:'sentence-repair',at:'2026-12-11T12:01:00Z',response:'Ich lerne heute Deutsch.',correct:true,assisted:true,kind:'repair',sourceAttemptId:'sentence-typed',help:['sentence-repair'],checks:[{skill:'first-unit',response:'time',correct:false},{skill:'finite-position',response:'second',correct:true},{skill:'sentence-answer',response:'Ich lerne heute Deutsch.',correct:true}]}
+  delete sentenceRepair.nextDueAt
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:sentenceBase.revision,grammarPractice:{version:1,attempts:[sentenceAttempt,sentenceRepair]}}),200)
+  const sentenceSaved=(await request('/api/progress',null,learner.cookie)).body
+  assert.deepEqual(sentenceSaved.progress.grammarPractice.attempts.find(a=>a.id===sentenceAttempt.id),sentenceAttempt)
+  assert.deepEqual(sentenceSaved.progress.grammarPractice.attempts.find(a=>a.id===sentenceRepair.id),sentenceRepair)
+  assert.equal(sentenceSaved.progress.grammarPractice.attempts.length,repairSaved.attempts.length+2)
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:sentenceSaved.revision}),200,'legacy omission preserves sentence attempts')
+  assert.equal(await putAliases({...aliasPayload,expectedRevision:sentenceSaved.revision+1,grammarPractice:{version:1,attempts:[{...sentenceAttempt,id:'oversized-sentence',response:'x'.repeat(201)}]}}),400)
   const savedAliases=(await request('/api/progress',null,learner.cookie)).body.progress.cards[0]
   assert.equal(savedAliases.pluralUpdatedAt,aliasCard.pluralUpdatedAt)
   assert.equal(savedAliases.acceptedAnswersUpdatedAt,aliasCard.acceptedAnswersUpdatedAt)
