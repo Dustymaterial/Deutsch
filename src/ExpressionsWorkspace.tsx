@@ -6,7 +6,7 @@ import {ContextPhrasePractice,type ContextPhraseProps} from './ContextPhrasePrac
 import {ContextPractice,type ContextPracticeProps} from './ContextPractice'
 import './SentencesWorkspace.css'
 import './ExpressionsWorkspace.css'
-const sourceLabel=(source:string)=>source.includes('gfds.de')?'GfdS: möchten and mögen':source.includes('haben_Vollverb')?'Duden: haben':source.includes('moegen')?'Duden: mögen':source.includes('gebrauchen')?'Duden: brauchen':source.includes('wiederholen')?'Duden: wiederholen':'Duden: requests'
+const sourceLabel=(source:string)=>source.includes('/konjugation/sein')?'Duden: sein':source.endsWith('/essen')?'Duden: essen':source.includes('gfds.de')?'GfdS: möchten and mögen':source.includes('haben_Vollverb')?'Duden: haben':source.includes('moegen')?'Duden: mögen':source.includes('gebrauchen')?'Duden: brauchen':source.includes('wiederholen')?'Duden: wiederholen':source.includes('Hofliche-Aufforderungen')?'Duden: requests':new URL(source).hostname
 export default function ExpressionsWorkspace({onClose,onCopy,...practice}:ContextPracticeProps&Pick<ContextPhraseProps,'onPhraseSubmit'>&{onClose:()=>void}){
  const [view,setView]=useState<'explore'|'practice'|'complete'>('explore'),[locked,setLocked]=useState(false)
  const [scenarioId,setScenarioId]=useState('dialogue:v1:first-meeting'),[selected,setSelected]=useState<Record<string,string>>({}),[english,setEnglish]=useState(false)

@@ -1,4 +1,4 @@
-export type GrammarSkill='subject-agreement'|'subject-reference'|'verb-conjugation'|'sentence-order'|'sentence-agreement'|'sentence-brackets'|'sentence-production'|'context-intent'|'context-phrase'
+export type GrammarSkill='subject-agreement'|'subject-reference'|'verb-conjugation'|'sentence-order'|'sentence-agreement'|'sentence-brackets'|'sentence-production'|'context-intent'|'context-phrase'|'context-verb-form'
 export type GrammarHelp='subject-step'|'guided-follow-up'|'sentence-example'|'sentence-repair'|'context-example'
 export type GrammarCheck={skill:'subject-agreement'|'verb-pattern'|'verb-form'|'first-unit'|'finite-position'|'prefix-position'|'finite-form'|'sentence-answer';response:string;correct:boolean}
 export type GrammarAttempt={id:string;key:string;skill:GrammarSkill;format:'recognition'|'production'|'construction'|'completion';at:string;correct:boolean;assisted:boolean;response:string;help?:GrammarHelp[];checks?:GrammarCheck[];nextDueAt?:string;kind?:'repair';sourceAttemptId?:string}
