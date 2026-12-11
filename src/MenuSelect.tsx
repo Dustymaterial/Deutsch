@@ -54,7 +54,7 @@ export function MenuSelect<T extends string>({
   }
 
   const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       openFromKeyboard(selectedIndex < 0 ? 0 : selectedIndex)
     } else if (event.key === 'Escape' && open) {

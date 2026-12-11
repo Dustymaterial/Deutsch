@@ -1,3 +1,4 @@
+import {languageSourceLabel} from './languageSourceLabel'
 import {CapitalizationExplorer} from './CapitalizationExplorer'
 import {useEffect,useRef,useState} from 'react'
 import {TimingChoices,TimingTimeline} from './TimingTimeline'
@@ -8,7 +9,6 @@ import {ContextPhrasePractice,type ContextPhraseProps} from './ContextPhrasePrac
 import {ContextPractice,type ContextPracticeProps} from './ContextPractice'
 import './SentencesWorkspace.css'
 import './ExpressionsWorkspace.css'
-const sourceLabel=(source:string)=>source.includes('konjunktiv-1-oder-2')?'Duden: Konjunktiv':source.includes('/konjugation/haben')?'Duden: haben forms':source.includes('schon_bereits')?'Duden: schon':source.includes('noch_nun')?'Duden: noch':source.endsWith('/immer_noch')?'Duden: immer noch':source.includes('/konjugation/sein')?'Duden: sein':source.endsWith('/essen')?'Duden: essen':source.includes('gfds.de')?'GfdS: möchten and mögen':source.includes('haben_Vollverb')?'Duden: haben':source.includes('moegen')?'Duden: mögen':source.includes('gebrauchen')?'Duden: brauchen':source.includes('wiederholen')?'Duden: wiederholen':source.includes('Hofliche-Aufforderungen')?'Duden: requests':new URL(source).hostname
 export default function ExpressionsWorkspace({onClose,onCopy,...practice}:ContextPracticeProps&Pick<ContextPhraseProps,'onPhraseSubmit'|'renderFeedbackShare'>&{onClose:()=>void}){
  const [view,setView]=useState<'explore'|'practice'|'complete'|'reference'>(practice.revision?(practice.revision.skill==='context-intent'?'practice':'complete'):'explore'),[locked,setLocked]=useState(false)
  const [scenarioId,setScenarioId]=useState('dialogue:v1:first-meeting'),[selected,setSelected]=useState<Record<string,string>>({}),[english,setEnglish]=useState(false)
@@ -31,7 +31,7 @@ export default function ExpressionsWorkspace({onClose,onCopy,...practice}:Contex
     <div className="expressions-replies" role="group" aria-label="Explore a reply">{scenario.replies.map(item=><button type="button" key={item.id} aria-pressed={item.id===reply?.id} lang="de" onClick={()=>setSelected(previous=>({...previous,[scenarioId]:item.id}))}>{item.de}</button>)}</div>
     {reply&&<section className="expressions-response" aria-label="Reply meaning"><p role="status"><strong>{reply.intent===scenario.target.intent?'Fits this goal':'A different meaning'}</strong></p><CopyText as="strong" text={reply.de} label="Copy reply" onCopy={onCopy}/>{english&&<p className="sentences-translation">{reply.en}</p>}<p>{reply.note}</p></section>}
     <div className="sentences-toggle"><span id="expression-english-label">Show English</span><button type="button" role="switch" className="app-toggle" aria-labelledby="expression-english-label" aria-checked={english} onClick={()=>setEnglish(value=>!value)}><span aria-hidden="true"/></button></div>
-    {scenario.sources.length>0&&<details className="expressions-sources"><summary>Language sources</summary><ul>{scenario.sources.map(source=><li key={source}><a href={source} target="_blank" rel="noreferrer">{sourceLabel(source)}</a></li>)}</ul></details>}
+    {scenario.sources.length>0&&<details className="expressions-sources"><summary>Language sources</summary><ul>{scenario.sources.map(source=><li key={source}><a href={source} target="_blank" rel="noreferrer">{languageSourceLabel(source)}</a></li>)}</ul></details>}
    </article>
   </div>
   </>}

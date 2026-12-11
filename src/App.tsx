@@ -287,10 +287,12 @@ function usePanelDismiss(
 function AboutContent({ onDone, introduction = false }: { onDone: () => void; introduction?: boolean }) {
   return (
     <div className="about-content">
-      {introduction && <h1>Welcome to Deutsch Deck</h1>}
+      {introduction && <h1>Welcome to Deutsch</h1>}
       <section>
-        <h2>What Deutsch Deck is</h2>
-        <p>A German vocabulary trainer for words you want to use. Organize them by lesson, learn them in context, and practise recalling them over time. Study on your own or alongside your course. Articles combines case and preposition exploration, optional checked gender hints, private memory notes and practice in noun gender, noun-and-article production, Nominativ/Akkusativ/Dativ forms, prepositions and contractions. Verbs combines subject-controlled sentence exploration, a present-tense reference and independent subject and verb-form practice. Sentences compares subject-first and time-first statements, keeping multiword units together and the finite verb in second position. Its Verb brackets view explores four separable verbs in statements and yes/no questions. Sentence practice offers bounded phrase construction and typed transformations, with separate results, optional help and guided corrections. Expressions explores introductions, clarification, shopping and meaning contrasts. Practice records goal-based reply recognition and constrained reply completion separately, with authored alternatives and optional help.</p>
+        <h2>What Deutsch is</h2>
+        <p>Deutsch by TFRI is an open-source vocabulary learning system. Learn words with their forms and examples, recall them over time, and practise using them alongside your course.</p>
+        <p>Articles practises noun gender and case forms. Verbs explores present-tense agreement. Sentences supports phrase building and typed transformations; Expressions practises replies in everyday situations. Grammar revision offers optional focuses from recent unaided answers.</p>
+        <p>Exploration is unscored. Examples and guided corrections count as help. Unfamiliar sentences remain unassessed.</p>
       </section>
       <section>
         <h2>Learning with others</h2>
@@ -298,7 +300,7 @@ function AboutContent({ onDone, introduction = false }: { onDone: () => void; in
         <p>Private chats stay between companions. Group posts are visible to members. Messages are never sent to AI or translation services.</p>
       </section>
       <section>
-        <h2>What Deutsch Deck isn’t</h2>
+        <h2>What Deutsch isn’t</h2>
         <p>A complete German course, an official vhs-Lernportal product, a guarantee of proficiency, or a place with streak pressure and rankings.</p>
       </section>
       <button type="button" className="primary-button" onClick={onDone}>{introduction ? 'Start learning' : 'Done'}</button>

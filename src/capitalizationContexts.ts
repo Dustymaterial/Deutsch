@@ -1,6 +1,7 @@
+import {timeAdverbSource} from './languageSourceLabel.ts'
 import type {DialogueScenario} from './dialogueScenarios.ts'
 import type {PhraseFrame} from './contextPhrases.ts'
-const sources=['https://www.duden.de/rechtschreibung/Morgen_Tageszeit','https://www.duden.de/rechtschreibung/morgen','https://www.duden.de/sprachwissen/sprachratgeber/Gross-oder-Kleinschreibung-von-sieSie']
+const sources=[timeAdverbSource,'https://www.duden.de/rechtschreibung/Morgen_Tageszeit','https://www.duden.de/rechtschreibung/morgen','https://www.duden.de/sprachwissen/sprachratgeber/Gross-oder-Kleinschreibung-von-sieSie']
 const examples=[
  {id:'morning',label:'der Morgen',de:'Der Morgen ist ruhig.',start:4,word:'Morgen',en:'The morning is quiet.',note:'Morgen names a part of the day. It is a noun with the article der.'},
  {id:'tomorrow',label:'morgen',de:'Ich lerne morgen.',start:10,word:'morgen',en:'I study tomorrow.',note:'Morgen here means the next day.'},
