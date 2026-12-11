@@ -3,10 +3,11 @@ import {yesNoQuestions,yesNoAnswer,assessYesNoOrder} from './yesNoQuestions.ts'
 import {wQuestions,wQuestionAnswer,assessWQuestionOrder} from './wQuestions.ts'
 import {transformationAgreementQuestions,transformationAgreementAnswer,assessTransformationAgreement} from './transformationAgreement.ts'
 import {separableQuestions,separableAnswer,assessSeparableOrder} from './separableQuestions.ts'
+import {separableArrangement} from './separableSentences.ts'
 import {sentenceFrame} from './sentenceConstituents.ts'
 import {sentenceProductionQuestions,sentenceProductionAnswer,gradeSentenceProduction,type SentenceFamily} from './sentenceProduction.ts'
 export type SentenceUnit={id:string;text:string;role:string}
-export type SentenceTask={key:string;family:SentenceFamily;format:'construction'|'production';instruction:string;source:string;meaning:string;units:SentenceUnit[];context:string|null;infinitive?:string}
+export type SentenceTask={key:string;family:SentenceFamily;format:'construction'|'production';instruction:string;source:string;meaning:string;units:SentenceUnit[];sourceOrder?:string[];context:string|null;infinitive?:string}
 export type SentenceConstruction={order:string[];form?:string}
 const tasks=new Map<string,SentenceTask>()
 const answers=new Map<string,{de:string;en:string;order:string[];form?:string}>()
@@ -15,7 +16,7 @@ for(const q of statementQuestions()){const a=statementAnswer(q.key)!;add({...q,f
 for(const q of yesNoQuestions()){const a=yesNoAnswer(q.key)!;add({...q,family:'yes-no',format:'construction',units:sentenceFrame(q.frameId)!.parts,context:q.context??null},a)}
 for(const q of wQuestions())add({...q,family:'w-question',format:'construction',context:q.context??null},wQuestionAnswer(q.key)!)
 for(const q of transformationAgreementQuestions())add({...q,family:'subject-change',format:'construction',context:[q.sourceContext,q.targetContext].filter(Boolean).join(' ')||null},transformationAgreementAnswer(q.key)!)
-for(const q of separableQuestions()){const a=separableAnswer(q.key)!;add({...q,family:'separable',format:'construction',context:q.context??null},{de:a.de,en:a.en,order:a.parts.map(part=>part.id)})}
+for(const q of separableQuestions()){const a=separableAnswer(q.key)!;add({...q,family:'separable',format:'construction',sourceOrder:separableArrangement(q.frameId,a.parts[0].id==='subject'?'time-first':'subject-first')!.parts.map(part=>part.id),context:q.context??null},{de:a.de,en:a.en,order:a.parts.map(part=>part.id)})}
 for(const q of sentenceProductionQuestions()){const base=tasks.get(q.baseKey)!,a=sentenceProductionAnswer(q.key)!;add({...base,...q}, {...answers.get(q.baseKey)!,de:a.de,en:a.en})}
 export function sentenceTasks(){return [...tasks.values()].map(task=>structuredClone(task))}
 export function sentenceTask(key:string){const task=tasks.get(key);return task?structuredClone(task):null}
@@ -46,3 +47,7 @@ export function gradeSentenceTask(key:string,response:string){
   case 'separable':return assessSeparableOrder(key,value.order)
  }
 }
+
+export function sentenceTaskIdentity(task:SentenceTask){return {key:task.key,format:task.format,skill:task.format==='production'?'sentence-production' as const:task.family==='subject-change'?'sentence-agreement' as const:task.family==='separable'?'sentence-brackets' as const:'sentence-order' as const,subjectId:task.family}}
+
+export type {SentenceFamily}

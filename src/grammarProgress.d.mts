@@ -1,7 +1,7 @@
-export type GrammarSkill='subject-agreement'|'subject-reference'|'verb-conjugation'
-export type GrammarHelp='subject-step'|'guided-follow-up'
-export type GrammarCheck={skill:'subject-agreement'|'verb-pattern'|'verb-form';response:string;correct:boolean}
-export type GrammarAttempt={id:string;key:string;skill:GrammarSkill;format:'recognition'|'production';at:string;correct:boolean;assisted:boolean;response:string;help?:GrammarHelp[];checks?:GrammarCheck[];nextDueAt?:string;kind?:'repair';sourceAttemptId?:string}
+export type GrammarSkill='subject-agreement'|'subject-reference'|'verb-conjugation'|'sentence-order'|'sentence-agreement'|'sentence-brackets'|'sentence-production'
+export type GrammarHelp='subject-step'|'guided-follow-up'|'sentence-example'|'sentence-repair'
+export type GrammarCheck={skill:'subject-agreement'|'verb-pattern'|'verb-form'|'first-unit'|'finite-position'|'prefix-position'|'finite-form'|'sentence-answer';response:string;correct:boolean}
+export type GrammarAttempt={id:string;key:string;skill:GrammarSkill;format:'recognition'|'production'|'construction';at:string;correct:boolean;assisted:boolean;response:string;help?:GrammarHelp[];checks?:GrammarCheck[];nextDueAt?:string;kind?:'repair';sourceAttemptId?:string}
 export type GrammarProgress={version:1;attempts:GrammarAttempt[]}
 export const GRAMMAR_STORAGE_KEY:string
 export const MAX_GRAMMAR_ATTEMPTS:number
