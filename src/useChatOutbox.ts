@@ -107,6 +107,7 @@ export function useChatOutbox() {
     const item: OutboxMessage = { ...input, id, accountId, createdAt: new Date().toISOString(), status: 'sending' }
     commitItems((current) => [...(current.length >= 20 ? current.filter((entry) => entry.status !== 'sent') : current), item])
     void send(item)
+    return id
   }, [send, commitItems])
 
   const discard = useCallback((id: string) => {

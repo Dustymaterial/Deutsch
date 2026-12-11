@@ -138,3 +138,5 @@ The adapted starter vocabulary and dictionary are separate **CC BY-SA 4.0** work
 Expressions also compares Morgen, morgen and morgens, and sie/Sie in authored contexts. Sentence-initial Sie retains both possible readings until the context identifies reporting a group or formal address. Capitalization remains meaningful in completion answers.
 
 Later patterns explicitly separates reporting a past appointment with hatte from requesting one with hätte gern. These contrast questions require that topic to be selected and are excluded from mixed practice; this is a bounded comparison, not a general past-tense or Konjunktiv course.
+
+Signed-in verified learners can ask a connected companion for sentence feedback from a submitted or unassessed typed answer. They choose the recipient, inspect and edit the message, then send it explicitly. This shares only the selected context and sentence through ordinary private chat; peer suggestions do not grade practice, edit a deck or change review dates.
