@@ -112,3 +112,5 @@ Dativ exploration reuses `extendedArticleTasks` and its original verb-selected c
 Capitalization/reference examples are original. Forms and distinctions were checked against [Duden: Morgen](https://www.duden.de/rechtschreibung/Morgen_Tageszeit), [morgen](https://www.duden.de/rechtschreibung/morgen), [time adverbs](https://shop.duden.de/media/a3/73/94/1687432691/Leseprobe_9783411912414_Crashkurs_Rechtschreibung.pdf) and [sie/Sie](https://www.duden.de/sprachwissen/sprachratgeber/Gross-oder-Kleinschreibung-von-sieSie). No source examples are reproduced.
 
 The original later appointment contrasts use [Duden haben forms](https://www.duden.de/konjugation/haben_Vollverb) and [Konjunktiv functions](https://www.duden.de/sprachwissen/sprachratgeber/konjunktiv-1-oder-2). The examples do not imply that Konjunktiv II is inherently a past-time form.
+
+Family and routine dialogues are original, with forms checked against Duden [wohnen](https://www.duden.de/konjugation/wohnen), [kommen](https://www.duden.de/konjugation/kommen), and the existing checked lesen/aufstehen reference. Personal facts and people are fictional; scenarios are not course excerpts.

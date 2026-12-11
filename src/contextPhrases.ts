@@ -1,3 +1,4 @@
+import {routineFrames} from './routineScenarios.ts'
 import {laterFrames} from './laterExpressions.ts'
 import {contextTopicMatches} from './contextPracticeOptions.ts'
 import {capitalizationFrames} from './capitalizationContexts.ts'
@@ -21,7 +22,7 @@ const frames:PhraseFrame[]=[
  {scenarioId:'dialogue:v1:shopping:decline-coffee',before:'Danke, ich möchte ',after:' Kaffee.',fit:[{word:'keinen',en:'Thank you, I would not like any coffee.',note:'Keinen declines the coffee.'}],other:[{word:'einen',en:'Thank you, I would like a coffee.',note:'Einen accepts a coffee instead of declining it.'}]},
  {scenarioId:'dialogue:v1:shopping:confirm-quantity',before:'Ja, ich nehme ',after:' Brötchen.',fit:[{word:'zwei',variants:['2'],en:'Yes, I’ll take two bread rolls.',note:'Zwei confirms the requested quantity.'}],other:[{word:'drei',variants:['3'],en:'Yes, I’ll take three bread rolls.',note:'Drei changes the quantity instead of confirming two.'}]},
 ]
-frames.push(...verbContrastFrames(),...timingFrames(),...capitalizationFrames(),...laterFrames())
+frames.push(...verbContrastFrames(),...timingFrames(),...capitalizationFrames(),...laterFrames(),...routineFrames())
 const prefix='context-phrase:v1:'
 const find=(key:string)=>frames.find(frame=>prefix+frame.scenarioId===key)
 const normalize=(value:string)=>value.normalize('NFC').trim().replace(/\s+/gu,' ')
