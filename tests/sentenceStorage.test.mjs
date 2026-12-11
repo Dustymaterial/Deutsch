@@ -26,11 +26,11 @@ test('every sentence task saves with its own skill, format and deterministic rev
   assert.equal(result.attempt.skill,identity.skill);assert.equal(result.attempt.format,identity.format)
   assert.equal(result.attempt.correct,true);assert.equal(grammarReviewState(result.progress,task.key).stage,1)
  }
- assert.equal(readGrammarProgress().attempts.length,140)
+ assert.equal(readGrammarProgress().attempts.length,156)
  const roundTrip=parseGrammarProgress(JSON.stringify(readGrammarProgress()));assert.deepEqual(roundTrip,readGrammarProgress())
  const pool=sentenceTasks().map(task=>({...task,...sentenceTaskIdentity(task)})),overview=grammarOverview(pool,roundTrip,Date.parse('2026-12-11T12:01:00Z'))
  assert.equal(overview.unseen,0);assert.equal(overview.due,0);assert.equal(overview.groups.length,4)
- assert.equal(overview.groups.reduce((sum,g)=>sum+g.independentCorrect,0),140)
+ assert.equal(overview.groups.reduce((sum,g)=>sum+g.independentCorrect,0),156)
 })
 test('neutral answers never write; helped attempts, unchanged-source misses and exact retries remain distinct',async()=>{
  reset();const task=sentenceTasks().find(q=>q.format==='production')

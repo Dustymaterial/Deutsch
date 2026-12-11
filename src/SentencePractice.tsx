@@ -12,11 +12,12 @@ import {CopyText} from './CopyText'
 export type SentencePracticeProps={progress:GrammarProgress;onSubmit:(submission:SentenceSubmission)=>ReturnType<typeof commitSentenceAnswer>;onRepair:(attempt:GrammarAttempt)=>Promise<void>;onAnswered:(id:string)=>void;onContinue:()=>void;onCopy:(text:string)=>void;onBusyChange?:(busy:boolean)=>void}
 const families:{value:SentenceFamily|null;label:string;detail:string}[]=[{value:null,label:'Mixed practice',detail:'Combine statements, questions and verb changes.'},{value:'statement',label:'Statements',detail:'Keep the finite verb after one complete unit.'},{value:'yes-no',label:'Yes/no questions',detail:'Begin with the finite verb.'},{value:'w-question',label:'Information questions',detail:'Ask about a specified part of the sentence.'},{value:'subject-change',label:'Change the subject',detail:'Match the finite verb to a new subject.'},{value:'separable',label:'Verb brackets',detail:'Place the finite verb and separated prefix.'}]
 export function SentencePractice({progress,onSubmit,onRepair,onAnswered,onContinue,onCopy,onBusyChange}:SentencePracticeProps){
+ const [transfer,setTransfer]=useState(false)
  const [format,setFormat]=useState<'construction'|'production'>('construction'),[family,setFamily]=useState<SentenceFamily|null>(null),[focus,setFocus]=useState<GrammarSkill|null>(null)
  const [queue,setQueue]=useState<SentenceTask[]|null>(null),[index,setIndex]=useState(0),[draft,setDraft]=useState<SentenceDraft>({order:[],form:'',text:''})
  const [feedback,setFeedback]=useState<Awaited<ReturnType<typeof commitSentenceAnswer>>|null>(null),[assisted,setAssisted]=useState(false),[example,setExample]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[repair,setRepair]=useState(false),[repaired,setRepaired]=useState(false),[results,setResults]=useState<GrammarAttempt[]>([]),[now,setNow]=useState(Date.now)
  const pending=useRef<SentenceSubmission|null>(null),operation=useRef(false),heading=useRef<HTMLHeadingElement>(null)
- const pool=useMemo(()=>sentenceTasks().filter(task=>task.format===format&&(!family||task.family===family)).map(task=>({...task,...sentenceTaskIdentity(task)})),[format,family])
+ const pool=useMemo(()=>sentenceTasks().filter(task=>task.format===format&&!!task.transfer===transfer&&(!family||task.family===family)).map(task=>({...task,...sentenceTaskIdentity(task)})),[format,family,transfer])
  const scoped=pool.filter(task=>!focus||task.skill===focus),overview=useMemo(()=>grammarOverview(pool,progress,now),[pool,progress,now]),availability=grammarAvailability(scoped,progress,now)
  useEffect(()=>{onBusyChange?.(busy);return()=>onBusyChange?.(false)},[busy,onBusyChange])
  const task=queue?.[index]
@@ -38,6 +39,7 @@ export function SentencePractice({progress,onSubmit,onRepair,onAnswered,onContin
   finally{operation.current=false;setBusy(false)}
  }
  if(!queue)return <div className="sentence-practice-setup">
+ <div className="sentences-options" role="group" aria-label="Practice examples"><button type="button" aria-pressed={!transfer} onClick={()=>{setTransfer(false);setFocus(null)}}><strong>Core examples</strong><span>Practise the patterns from exploration.</span></button><button type="button" aria-pressed={transfer} onClick={()=>{setTransfer(true);setFocus(null)}}><strong>More contexts</strong><span>Use the patterns with different sentences.</span></button></div>
  <div className="sentences-options" role="group" aria-label="Answer format">{(['construction','production'] as const).map(value=><button type="button" key={value} aria-pressed={format===value} onClick={()=>{setFormat(value);setFocus(null)}}><strong>{value==='construction'?'Move units':'Write sentences'}</strong><span>{value==='construction'?'Arrange complete phrases.':'Type the complete transformed sentence.'}</span></button>)}</div>
  <div className="sentences-options" role="group" aria-label="Sentence practice mode">{families.map(choice=><button type="button" key={choice.value??'mixed'} aria-pressed={family===choice.value} onClick={()=>{setFamily(choice.value);setFocus(null)}}><strong>{choice.label}</strong><span>{choice.detail}</span></button>)}</div>
  <p>{availability.due} due · {availability.unseen} new</p>{availability.nextDue!==null&&<p>Next review: {new Date(availability.nextDue).toLocaleString()}</p>}

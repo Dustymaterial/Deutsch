@@ -12,8 +12,8 @@ function complete(source,state=sentenceFollowUp(source)){
  }
  return state
 }
-test('all 140 construction and typed tasks share checked answers and explicit repair steps',()=>{
- assert.equal(sentenceTasks().length,140)
+test('all 156 construction and typed tasks share checked answers and explicit repair steps',()=>{
+ assert.equal(sentenceTasks().length,156)
  for(const task of sentenceTasks()){
   assert.equal(gradeSentenceTask(task.key,responseFor(task)).status,'correct')
   const miss=missFor(task),saved=structuredClone(miss),state=complete(miss),result=sentenceRepairCompletion(state)
