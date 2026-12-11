@@ -1,3 +1,4 @@
+import {CapitalizationExplorer} from './CapitalizationExplorer'
 import {useEffect,useRef,useState} from 'react'
 import {TimingChoices,TimingTimeline} from './TimingTimeline'
 import {MenuSelect} from './MenuSelect'
@@ -9,14 +10,14 @@ import './SentencesWorkspace.css'
 import './ExpressionsWorkspace.css'
 const sourceLabel=(source:string)=>source.includes('schon_bereits')?'Duden: schon':source.includes('noch_nun')?'Duden: noch':source.endsWith('/immer_noch')?'Duden: immer noch':source.includes('/konjugation/sein')?'Duden: sein':source.endsWith('/essen')?'Duden: essen':source.includes('gfds.de')?'GfdS: möchten and mögen':source.includes('haben_Vollverb')?'Duden: haben':source.includes('moegen')?'Duden: mögen':source.includes('gebrauchen')?'Duden: brauchen':source.includes('wiederholen')?'Duden: wiederholen':source.includes('Hofliche-Aufforderungen')?'Duden: requests':new URL(source).hostname
 export default function ExpressionsWorkspace({onClose,onCopy,...practice}:ContextPracticeProps&Pick<ContextPhraseProps,'onPhraseSubmit'>&{onClose:()=>void}){
- const [view,setView]=useState<'explore'|'practice'|'complete'>('explore'),[locked,setLocked]=useState(false)
+ const [view,setView]=useState<'explore'|'practice'|'complete'|'reference'>('explore'),[locked,setLocked]=useState(false)
  const [scenarioId,setScenarioId]=useState('dialogue:v1:first-meeting'),[selected,setSelected]=useState<Record<string,string>>({}),[english,setEnglish]=useState(false)
  const heading=useRef<HTMLHeadingElement>(null),scenario=dialogueScenario(scenarioId)!,reply=scenario.replies.find(item=>item.id===selected[scenarioId])
  useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
  return <section className="sentences-workspace expressions-workspace" aria-label="Expressions">
   <div className="sentences-heading"><h1 ref={heading} tabIndex={-1}>Expressions</h1><button type="button" className="quiet-button" disabled={locked} onClick={onClose}>Back to study</button></div>
-  <div className="sentences-options" role="group" aria-label="Expression workspace view"><button type="button" disabled={locked} aria-pressed={view==='explore'} onClick={()=>setView('explore')}><strong>Explore replies</strong><span>Compare what different replies mean.</span></button><button type="button" disabled={locked} aria-pressed={view==='practice'} onClick={()=>setView('practice')}><strong>Practice</strong><span>Choose a reply for the situation.</span></button><button type="button" disabled={locked} aria-pressed={view==='complete'} onClick={()=>setView('complete')}><strong>Complete a reply</strong><span>Write the missing words in context.</span></button></div>
-  {view==='complete'?<ContextPhrasePractice {...practice} onCopy={onCopy} onBusyChange={setLocked}/>:view==='practice'?<ContextPractice {...practice} onCopy={onCopy} onBusyChange={setLocked}/>:<>
+  <div className="sentences-options" role="group" aria-label="Expression workspace view"><button type="button" disabled={locked} aria-pressed={view==='explore'} onClick={()=>setView('explore')}><strong>Explore replies</strong><span>Compare what different replies mean.</span></button><button type="button" disabled={locked} aria-pressed={view==='practice'} onClick={()=>setView('practice')}><strong>Practice</strong><span>Choose a reply for the situation.</span></button><button type="button" disabled={locked} aria-pressed={view==='complete'} onClick={()=>setView('complete')}><strong>Complete a reply</strong><span>Write the missing words in context.</span></button><button type="button" disabled={locked} aria-pressed={view==='reference'} onClick={()=>setView('reference')}><strong>Words and reference</strong><span>Compare capitalization and pronouns.</span></button></div>
+  {view==='reference'?<CapitalizationExplorer/>:view==='complete'?<ContextPhrasePractice {...practice} onCopy={onCopy} onBusyChange={setLocked}/>:view==='practice'?<ContextPractice {...practice} onCopy={onCopy} onBusyChange={setLocked}/>:<>
   <div className="sentences-select"><MenuSelect ariaLabel="Dialogue situation" value={scenarioId} options={dialogueScenarioOptions()} onChange={setScenarioId}/></div>
   <TimingChoices scenarioId={scenarioId} onChange={setScenarioId}/>
   <p className="sentences-visually-hidden" role="status">Showing {scenario.title}</p>
