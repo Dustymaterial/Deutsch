@@ -11,7 +11,7 @@ export default function SentencesWorkspace({onClose,onCopy,...practice}:Sentence
   const [frameId,setFrameId]=useState('lernen-heute-v1')
   const [orderId,setOrderId]=useState<SentenceOrder['id']>('subject-first')
   const [fields,setFields]=useState(false)
-  const [mode,setMode]=useState<'explore'|'build'|'brackets'|'practice'>('explore')
+  const [mode,setMode]=useState<'explore'|'build'|'brackets'|'practice'>(practice.revision?'practice':'explore')
   const [separable,setSeparable]=useState<SeparableSelection>({frameId:'aufstehen-sieben-v1',order:'subject-first',fields:false})
   const [locked,setLocked]=useState(false)
   const builder=mode==='build'

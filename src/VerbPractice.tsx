@@ -1,3 +1,4 @@
+import {limitRevisionSession,type GrammarRevisionRequest} from './grammarRevisionSettings'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import type {GrammarAttempt,GrammarProgress,GrammarSkill} from './grammarProgress.mjs'
 import {readGrammarProgress} from './grammarJournalStorage'
@@ -10,11 +11,11 @@ import type {GrammarSubmission,commitGrammarAnswer} from './grammarStorage'
 import {VerbRepair} from './VerbRepair'
 import {InteractiveExample} from './InteractiveExample'
 type Prompt=ReturnType<typeof subjectQuestionPrompts>[number]|ReturnType<typeof verbProductionPrompts>[number]
-export type VerbPracticeProps={progress:GrammarProgress;onSubmit:(submission:GrammarSubmission)=>ReturnType<typeof commitGrammarAnswer>;onRepair:(attempt:GrammarAttempt)=>Promise<void>;onAnswered:(id:string)=>void;onContinue:()=>void;onCopy:(text:string)=>void}
+export type VerbPracticeProps={progress:GrammarProgress;onSubmit:(submission:GrammarSubmission)=>ReturnType<typeof commitGrammarAnswer>;onRepair:(attempt:GrammarAttempt)=>Promise<void>;onAnswered:(id:string)=>void;onContinue:()=>void;onCopy:(text:string)=>void;revision?:GrammarRevisionRequest}
 const choices:{skill:GrammarSkill|null;label:string;detail:string}[]=[{skill:null,label:'Mixed practice',detail:'Combine subjects and verb forms.'},{skill:'subject-agreement',label:'Person and number',detail:'Identify the form the subject needs.'},{skill:'subject-reference',label:'Subject reference',detail:'Connect named subjects with pronouns.'},{skill:'verb-conjugation',label:'Verb forms',detail:'Write the present-tense form.'}]
-export function VerbPractice({progress,onSubmit,onRepair,onAnswered,onContinue,onCopy}:VerbPracticeProps){
+export function VerbPractice({progress,onSubmit,onRepair,onAnswered,onContinue,onCopy,revision}:VerbPracticeProps){
  const pool=useMemo(()=>[...subjectQuestionPrompts(),...verbProductionPrompts()],[])
- const [skill,setSkill]=useState<GrammarSkill|null>(null),[queue,setQueue]=useState<Prompt[]|null>(null),[index,setIndex]=useState(0)
+ const [skill,setSkill]=useState<GrammarSkill|null>(revision?.skill??null),[queue,setQueue]=useState<Prompt[]|null>(null),[index,setIndex]=useState(0)
  const [answer,setAnswer]=useState(''),[feedback,setFeedback]=useState<Awaited<ReturnType<typeof commitGrammarAnswer>>|null>(null),[scaffold,setScaffold]=useState<VerbScaffoldState|null>(null)
  const [helpMessage,setHelpMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[repairOpen,setRepairOpen]=useState(false),[repaired,setRepaired]=useState(false)
  const [results,setResults]=useState<GrammarAttempt[]>([]),[repairs,setRepairs]=useState(0),[now,setNow]=useState(Date.now)
@@ -25,7 +26,7 @@ export function VerbPractice({progress,onSubmit,onRepair,onAnswered,onContinue,o
  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),30000);return()=>window.clearInterval(timer)},[])
  const start=(ahead=false)=>{
   try{
-   const latest=readGrammarProgress(),session=focusedGrammarSession(pool,latest,Date.now(),skill,ahead)
+   const latest=readGrammarProgress(),session=limitRevisionSession(focusedGrammarSession(pool,latest,Date.now(),skill,ahead),revision)
    if(!session.length){setNow(Date.now());return}
    setQueue(session);setIndex(0);setResults([]);setRepairs(0);setAnswer('');setFeedback(null);setScaffold(null);setError('');pending.current=null
   }catch(failure){setError(failure instanceof Error?failure.message:'Saved grammar history could not be read.')}

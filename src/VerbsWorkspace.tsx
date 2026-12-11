@@ -5,7 +5,7 @@ import {verbPronouns} from './verbSubjects'
 import {VerbExplorer} from './VerbExplorer'
 import './VerbsWorkspace.css'
 export default function VerbsWorkspace({onClose,...practice}:VerbPracticeProps&{onClose:()=>void}) {
- const [view,setView]=useState<'explore'|'compare'|'named'|'reference'|'practice'>('explore')
+ const [view,setView]=useState<'explore'|'compare'|'named'|'reference'|'practice'>(practice.revision?'practice':'explore')
  const [verbId,setVerbId]=useState('schlafen')
  const heading=useRef<HTMLHeadingElement>(null)
  const verb=verbReference.find(item=>item.id===verbId)!

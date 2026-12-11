@@ -1,3 +1,4 @@
+import {limitRevisionSession,type GrammarRevisionRequest} from './grammarRevisionSettings'
 import {contextTopicMatches} from './contextPracticeOptions'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {contextTopicChoices} from './contextPracticeOptions'
@@ -10,9 +11,9 @@ import type {GrammarAttempt,GrammarProgress} from './grammarProgress.mjs'
 import {commitContextChoice,type ContextSubmission} from './contextStorage'
 import {TimingTimeline} from './TimingTimeline'
 import {CopyText} from './CopyText'
-export type ContextPracticeProps={progress:GrammarProgress;onSubmit:(submission:ContextSubmission,write:typeof commitContextChoice)=>ReturnType<typeof commitContextChoice>;onAnswered:(key:string)=>void;onContinue:()=>void;onCopy:(text:string)=>void;onBusyChange?:(busy:boolean)=>void}
+export type ContextPracticeProps={progress:GrammarProgress;onSubmit:(submission:ContextSubmission,write:typeof commitContextChoice)=>ReturnType<typeof commitContextChoice>;onAnswered:(key:string)=>void;onContinue:()=>void;onCopy:(text:string)=>void;revision?:GrammarRevisionRequest;onBusyChange?:(busy:boolean)=>void}
 
-export function ContextPractice({progress,onSubmit,onAnswered,onContinue,onCopy,onBusyChange}:ContextPracticeProps){
+export function ContextPractice({progress,onSubmit,onAnswered,onContinue,onCopy,onBusyChange,revision}:ContextPracticeProps){
  const [topic,setTopic]=useState<DialogueTopic|null>(null),[queue,setQueue]=useState<ReturnType<typeof makeContextChoiceSession>|null>(null),[index,setIndex]=useState(0),[answer,setAnswer]=useState('')
  const [assisted,setAssisted]=useState(false),[english,setEnglish]=useState(false),[feedback,setFeedback]=useState<Awaited<ReturnType<typeof commitContextChoice>>|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[results,setResults]=useState<GrammarAttempt[]>([]),[now,setNow]=useState(Date.now)
  const pending=useRef<ContextSubmission|null>(null),operation=useRef(false),heading=useRef<HTMLHeadingElement>(null),task=queue?.[index]
@@ -25,7 +26,7 @@ export function ContextPractice({progress,onSubmit,onAnswered,onContinue,onCopy,
  useEffect(()=>{heading.current?.focus({preventScroll:true})},[task?.key,feedback?.attempt.id])
  useEffect(()=>{onBusyChange?.(busy);return()=>onBusyChange?.(false)},[busy,onBusyChange])
  const clear=()=>{setAnswer('');setAssisted(false);setEnglish(false);setFeedback(null);setError('');pending.current=null}
- const start=(ahead=false)=>{try{const session=makeContextChoiceSession(readGrammarProgress(),Date.now(),topic,ahead);if(!session.length){setNow(Date.now());return}setQueue(session);setIndex(0);setResults([]);clear()}catch(failure){setError(failure instanceof Error?failure.message:'Saved expression practice could not be read.')}}
+ const start=(ahead=false)=>{try{const session=limitRevisionSession(makeContextChoiceSession(readGrammarProgress(),Date.now(),topic,ahead),revision);if(!session.length){setNow(Date.now());return}setQueue(session);setIndex(0);setResults([]);clear()}catch(failure){setError(failure instanceof Error?failure.message:'Saved expression practice could not be read.')}}
  const next=()=>{clear();setIndex(value=>value+1);onContinue()},end=()=>{setQueue(null);clear();onContinue()}
  const submit=async()=>{
   if(!task||!answer||feedback||operation.current)return

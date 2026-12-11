@@ -1,3 +1,4 @@
+import {limitRevisionSession,type GrammarRevisionRequest} from './grammarRevisionSettings'
 import type {FeedbackRenderer} from './peerFeedback'
 import {contextTopicMatches} from './contextPracticeOptions'
 import {useEffect,useMemo,useRef,useState} from 'react'
@@ -11,11 +12,12 @@ import type {GrammarAttempt,GrammarProgress} from './grammarProgress.mjs'
 import type {DialogueTopic} from './dialogueScenarios'
 import {TimingTimeline} from './TimingTimeline'
 import {CopyText} from './CopyText'
-export type ContextPhraseProps={progress:GrammarProgress;onPhraseSubmit:(submission:ContextSubmission,write:typeof commitContextPhrase)=>ReturnType<typeof commitContextPhrase>;onAnswered:(key:string)=>void;onContinue:()=>void;onCopy:(text:string)=>void;onBusyChange?:(busy:boolean)=>void;renderFeedbackShare?:FeedbackRenderer}
-export function ContextPhrasePractice({progress,onPhraseSubmit,onAnswered,onContinue,onCopy,onBusyChange,renderFeedbackShare}:ContextPhraseProps){
+export type ContextPhraseProps={progress:GrammarProgress;onPhraseSubmit:(submission:ContextSubmission,write:typeof commitContextPhrase)=>ReturnType<typeof commitContextPhrase>;onAnswered:(key:string)=>void;onContinue:()=>void;onCopy:(text:string)=>void;revision?:GrammarRevisionRequest;onBusyChange?:(busy:boolean)=>void;renderFeedbackShare?:FeedbackRenderer}
+export function ContextPhrasePractice({progress,onPhraseSubmit,onAnswered,onContinue,onCopy,onBusyChange,renderFeedbackShare,revision}:ContextPhraseProps){
  const [topic,setTopic]=useState<DialogueTopic|null>(null),[queue,setQueue]=useState<ReturnType<typeof makeContextPhraseSession>|null>(null),[index,setIndex]=useState(0),[answer,setAnswer]=useState(''),[help,setHelp]=useState(false),[feedback,setFeedback]=useState<Awaited<ReturnType<typeof commitContextPhrase>>|null>(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[results,setResults]=useState<GrammarAttempt[]>([]),[now,setNow]=useState(Date.now)
  const pending=useRef<ContextSubmission|null>(null),operation=useRef(false),heading=useRef<HTMLHeadingElement>(null),task=queue?.[index]
- const all=useMemo(()=>contextPhraseQuestions(),[])
+ const activeRevision=revision?.skill==='context-phrase'||revision?.skill==='context-verb-form'?revision:undefined
+ const all=useMemo(()=>contextPhraseQuestions().filter(question=>!activeRevision||question.skill===activeRevision.skill),[activeRevision])
  const pool=useMemo(()=>all.filter(question=>contextTopicMatches(question.topic,topic)),[all,topic])
  const availability=useMemo(()=>grammarAvailability(pool,progress,now),[pool,progress,now])
  const overview=useMemo(()=>grammarOverview(pool,progress,now),[pool,progress,now])
@@ -24,7 +26,7 @@ export function ContextPhrasePractice({progress,onPhraseSubmit,onAnswered,onCont
  useEffect(()=>{heading.current?.focus({preventScroll:true})},[task?.key,feedback?.attempt.id])
  useEffect(()=>{onBusyChange?.(busy);return()=>onBusyChange?.(false)},[busy,onBusyChange])
  const clear=()=>{setAnswer('');setHelp(false);setFeedback(null);setError('');setMessage('');pending.current=null}
- const start=(ahead=false)=>{try{const session=makeContextPhraseSession(readGrammarProgress(),Date.now(),topic,ahead);if(!session.length){setNow(Date.now());return}setQueue(session);setIndex(0);setResults([]);clear()}catch(failure){setError(failure instanceof Error?failure.message:'Saved completion practice could not be read.')}}
+ const start=(ahead=false)=>{try{const session=limitRevisionSession(makeContextPhraseSession(readGrammarProgress(),Date.now(),topic,ahead,Math.random,activeRevision?.skill),revision);if(!session.length){setNow(Date.now());return}setQueue(session);setIndex(0);setResults([]);clear()}catch(failure){setError(failure instanceof Error?failure.message:'Saved completion practice could not be read.')}}
  const next=()=>{clear();setIndex(value=>value+1);onContinue()},end=()=>{setQueue(null);clear();onContinue()}
  const submit=async()=>{
   if(!task||feedback||operation.current)return

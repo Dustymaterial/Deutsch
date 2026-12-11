@@ -8,7 +8,7 @@ import {verbContrastFrames} from './verbMeaningContrasts.ts'
 import type {VerbPerson} from './verbReference.ts'
 import {dialogueScenario,type DialogueTopic} from './dialogueScenarios.ts'
 import {makeGrammarSession} from './grammarScheduling.mjs'
-import type {GrammarProgress} from './grammarProgress.mjs'
+import type {GrammarProgress,GrammarSkill} from './grammarProgress.mjs'
 type PhraseReply={word:string;variants?:string[];en:string;note:string}
 export type PhraseFrame={scenarioId:string;before:string;after:string;skill?:'context-verb-form';infinitive?:string;agreement?:VerbPerson;instruction?:string;reason?:'form';fit:PhraseReply[];other:PhraseReply[]}
 const frames:PhraseFrame[]=[
@@ -38,4 +38,4 @@ export function gradeContextPhrase(key:string,response:string){
  for(const [kind,replies] of [['correct',frame.fit],['not-target',frame.other]] as const){const reply=replies.find(item=>[item.word,...(item.variants??[])].some(word=>normalize(word)===text));if(reply)return {status:kind,reason:frame.reason??'meaning',de:frame.before+(kind==='not-target'&&frame.reason==='form'?frame.fit[0].word:reply.word)+frame.after,en:kind==='not-target'&&frame.reason==='form'?frame.fit[0].en:reply.en,word:reply.word,note:reply.note}}
  return {status:'unreviewed' as const,message:'This wording is unassessed. Compare an example.'}
 }
-export function makeContextPhraseSession(progress:GrammarProgress,now:number,topic:DialogueTopic|null=null,ahead=false,random=Math.random){return makeGrammarSession(contextPhraseQuestions().filter(question=>contextTopicMatches(question.topic,topic)),progress,now,ahead,random)}
+export function makeContextPhraseSession(progress:GrammarProgress,now:number,topic:DialogueTopic|null=null,ahead=false,random=Math.random,skill:GrammarSkill|null=null){return makeGrammarSession(contextPhraseQuestions().filter(question=>contextTopicMatches(question.topic,topic)&&(!skill||question.skill===skill)),progress,now,ahead,random)}

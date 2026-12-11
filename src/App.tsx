@@ -1,3 +1,4 @@
+import type {GrammarRevisionRequest} from './grammarRevisionSettings'
 import type {PeerFeedbackDraft} from './peerFeedback'
 import type { GrammarSubmission } from './grammarStorage'
 import {withArticleMnemonic,mnemonicWord,restoreArticleMnemonics} from './articleMnemonic.mjs'
@@ -85,6 +86,7 @@ import './App.css'
 
 const VerbsWorkspace = lazy(() => import('./VerbsWorkspace'))
 const PeerFeedbackShare = lazy(() => import('./PeerFeedbackShare'))
+const GrammarRevisionWorkspace = lazy(() => import('./GrammarRevisionWorkspace'))
 const ExpressionsWorkspace = lazy(() => import('./ExpressionsWorkspace'))
 const SentencesWorkspace = lazy(() => import('./SentencesWorkspace'))
 const ArticlesWorkspace = lazy(() => import('./ArticlesWorkspace'))
@@ -1362,7 +1364,9 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     }
   }
   const deckMenu = useRef<HTMLDetailsElement>(null)
-  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|'sentences'|'expressions'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : loadedPause.resumeActivity === 'verbs' ? 'verbs' : loadedPause.resumeActivity === 'sentences' ? 'sentences' : loadedPause.resumeActivity === 'expressions' ? 'expressions' : null)
+  const [grammarWorkspace, setGrammarWorkspace] = useState<'articles'|'verbs'|'sentences'|'expressions'|'revision'|null>(loadedPause.resumeActivity === 'articles' ? 'articles' : loadedPause.resumeActivity === 'verbs' ? 'verbs' : loadedPause.resumeActivity === 'sentences' ? 'sentences' : loadedPause.resumeActivity === 'expressions' ? 'expressions' : null)
+  const [grammarRevision,setGrammarRevision] = useState<GrammarRevisionRequest|undefined>(undefined)
+  const revisionOpen = grammarWorkspace === 'revision'
   const articlesOpen = grammarWorkspace === 'articles'
   const verbsOpen = grammarWorkspace === 'verbs'
   const expressionsOpen = grammarWorkspace === 'expressions'
@@ -1401,7 +1405,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
   const importInput = useRef<HTMLInputElement>(null)
   const [deckMenuOpen, setDeckMenuOpen] = useState(false)
   const panelHistoryEntry = useRef<string | null>(null)
-  const openGrammar = (workspace:'articles'|'verbs'|'sentences'|'expressions') => {
+  const openGrammar = (workspace:'articles'|'verbs'|'sentences'|'expressions'|'revision',revision?:GrammarRevisionRequest) => {
     if (deckMenu.current?.open && panelHistoryEntry.current === window.history.state?.__deutschPanel) {
       panelHistoryEntry.current = null
       if (grammarHistoryEntry.current) {
@@ -1416,6 +1420,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     }
     if (deckMenu.current) deckMenu.current.open = false
     setDeckMenuOpen(false)
+    setGrammarRevision(revision)
     setGrammarWorkspace(workspace)
   }
   useEffect(() => {
@@ -2697,19 +2702,20 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
 
   const renderFeedbackShare = accountUser?.emailVerified ? (draft:PeerFeedbackDraft) => <Suspense fallback={null}><PeerFeedbackShare key={accountUser.id+':'+draft.context+':'+draft.answer} accountId={accountUser.id} isCurrent={()=>accountIdentity.current===accountUser.email} draft={draft} outbox={chatOutbox}/></Suspense> : undefined
 
-  const expressionsWorkspace = <Suspense fallback={<p role="status">Opening Expressions…</p>}><ExpressionsWorkspace renderFeedbackShare={renderFeedbackShare} onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
+  const revisionWorkspace = <Suspense fallback={<p role="status">Opening grammar revision…</p>}><GrammarRevisionWorkspace progress={grammarPractice} onClose={closeGrammar} onChoose={openGrammar}/></Suspense>
+  const expressionsWorkspace = <Suspense fallback={<p role="status">Opening Expressions…</p>}><ExpressionsWorkspace revision={grammarRevision} renderFeedbackShare={renderFeedbackShare} onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
     onSubmit={(submission,write)=>{const identity=accountIdentity.current;return write(submission,()=>accountIdentity.current===identity)}}
     onPhraseSubmit={(submission,write)=>{const identity=accountIdentity.current;return write(submission,()=>accountIdentity.current===identity)}}
     onAnswered={key=>recordCompletedWord(`expressions:${key}`,'expressions',true)}
     onContinue={()=>changePause(state=>startPendingPause(state,Date.now()))}
   /></Suspense>
-  const sentencesWorkspace = <Suspense fallback={<p role="status">Opening Sentences…</p>}><SentencesWorkspace renderFeedbackShare={renderFeedbackShare} onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
+  const sentencesWorkspace = <Suspense fallback={<p role="status">Opening Sentences…</p>}><SentencesWorkspace revision={grammarRevision} renderFeedbackShare={renderFeedbackShare} onClose={closeGrammar} onCopy={copyText} progress={grammarPractice}
     onSubmit={async submission=>{const identity=accountIdentity.current;const {commitSentenceAnswer}=await import('./sentenceStorage');return commitSentenceAnswer(submission,()=>accountIdentity.current===identity)}}
     onRepair={async attempt=>{const identity=accountIdentity.current;const {storeSentenceRepair}=await import('./sentenceStorage');await storeSentenceRepair(attempt,()=>accountIdentity.current===identity)}}
     onAnswered={id=>recordCompletedWord(`sentences:${id}`,'sentences',true)}
     onContinue={()=>changePause(state=>startPendingPause(state,Date.now()))}
   /></Suspense>
-  const verbsWorkspace = <Suspense fallback={<p role="status">Opening Verbs…</p>}><VerbsWorkspace onClose={closeGrammar} progress={grammarPractice} onCopy={copyText}
+  const verbsWorkspace = <Suspense fallback={<p role="status">Opening Verbs…</p>}><VerbsWorkspace revision={grammarRevision} onClose={closeGrammar} progress={grammarPractice} onCopy={copyText}
     onSubmit={async (submission: GrammarSubmission) => {
       const identity = accountIdentity.current
       const { commitGrammarAnswer } = await import('./grammarStorage')
@@ -2770,6 +2776,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
               <button type="button" onClick={() => openGrammar('verbs')}>Verbs</button>
               <button type="button" onClick={() => openGrammar('sentences')}>Sentences</button>
               <button type="button" onClick={() => openGrammar('expressions')}>Expressions</button>
+              <button type="button" onClick={() => openGrammar('revision')}>Grammar revision</button>
                 <button type="button" onClick={openSessionSettings}>Tune session</button>
                 <button type="button" onClick={openStudyPlan}>Adjust goal and pace</button>
                 <button type="button" onClick={openActivity}>Your activity</button>
@@ -2809,7 +2816,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
             )}
           </div>
         )}
-        {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : sentencesOpen ? sentencesWorkspace : expressionsOpen ? expressionsWorkspace : showIntroduction ? (
+        {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : sentencesOpen ? sentencesWorkspace : expressionsOpen ? expressionsWorkspace : revisionOpen ? revisionWorkspace : showIntroduction ? (
           <div className="about-introduction">
             <AboutContent introduction onDone={finishIntroduction} />
             {introduction.warning && <p role="status">{introduction.warning}</p>}
@@ -2927,6 +2934,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
               <button type="button" onClick={() => openGrammar('verbs')}>Verbs</button>
               <button type="button" onClick={() => openGrammar('sentences')}>Sentences</button>
               <button type="button" onClick={() => openGrammar('expressions')}>Expressions</button>
+              <button type="button" onClick={() => openGrammar('revision')}>Grammar revision</button>
               <button type="button" onClick={openSessionSettings}>Tune session</button>
               <button type="button" onClick={openStudyPlan}>Adjust goal and pace</button>
               <button type="button" onClick={openActivity}>Your activity</button>
@@ -2968,7 +2976,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
         </div>
       )}
 
-      {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : sentencesOpen ? sentencesWorkspace : expressionsOpen ? expressionsWorkspace : showIntroduction ? (
+      {companionWorkspaceOpen ? companionWorkspace : articlesOpen ? articleWorkspace : verbsOpen ? verbsWorkspace : sentencesOpen ? sentencesWorkspace : expressionsOpen ? expressionsWorkspace : revisionOpen ? revisionWorkspace : showIntroduction ? (
         <div className="about-introduction">
           <AboutContent introduction onDone={finishIntroduction} />
           {introduction.warning && <p role="status">{introduction.warning}</p>}
@@ -3308,7 +3316,7 @@ function App({ initialDeck }: { initialDeck: LoadedDeck }) {
     <WordLookupProvider cards={cards} onAdd={addDictionaryWord} onAddStarter={addStarterWord} onSavePlural={saveNounPlural}>
       <div inert={pauseVisible || undefined} aria-hidden={pauseVisible || undefined}>
       {appContent}
-      {accountUser && !companionWorkspaceOpen && !articlesOpen && !verbsOpen && !sentencesOpen && !expressionsOpen && !showIntroduction && !pauseVisible && (
+      {accountUser && !companionWorkspaceOpen && !articlesOpen && !verbsOpen && !sentencesOpen && !expressionsOpen && !revisionOpen && !showIntroduction && !pauseVisible && (
         <button className="companion-launcher" type="button" onClick={openCompanionWorkspace} aria-label={unreadMessages > 0 ? `Open companion community, ${unreadMessages > 99 ? 'more than 99' : unreadMessages} unread ${unreadMessages === 1 ? 'message' : 'messages'}` : 'Open companion community'} title="Open companion community">
           <MessagesSquare size={22} strokeWidth={1.8} aria-hidden="true" />
           {unreadMessages > 0 && <span className="companion-launcher-badge" aria-hidden="true">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
