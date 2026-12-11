@@ -18,8 +18,8 @@ globalThis.localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>{
 const reset=()=>{data.clear();full=false;writes=0}
 const qFor=id=>contextPhraseQuestions().find(q=>q.scenarioId.endsWith(id))
 const submission=(q,id,response,extra={})=>({id,key:q.key,at:'2026-12-11T12:00:00Z',response,assisted:false,...extra})
-test('fourteen authored completion frames preserve goals, fitting variants and the distinction from reply recognition',()=>{
- assert.equal(contextPhraseQuestions().length,14)
+test('seventeen authored completion frames preserve goals, fitting variants and the distinction from reply recognition',()=>{
+ assert.equal(contextPhraseQuestions().length,17)
  for(const q of contextPhraseQuestions()){
   assert.equal(q.skill,q.infinitive?'context-verb-form':'context-phrase');assert.equal(q.format,'completion')
   assert.ok(!contextChoiceQuestions().some(other=>other.key===q.key))

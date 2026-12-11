@@ -22,3 +22,11 @@
 .context-phrase-frame span { display:inline-block; min-width:42px; color:#6b706b; }
 .context-phrase-help { margin-top:20px; line-height:1.6; }
 .context-phrase-help p>span { display:block; }
+.expression-timeline { margin:12px 0 24px; }
+.expression-timeline>p { color:#6b706b; font-size:.9rem; }
+.expression-timeline ol { display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:8px; list-style:none; padding:0; margin:0; }
+.expression-timeline li { border-radius:14px; padding:12px 10px; background:#e9e9e1; overflow-wrap:anywhere; }
+.expression-timeline li[data-kind=now] { background:#f8e8b9; }
+.expression-timeline time { display:block; font-weight:600; }
+.expression-timeline li span { display:block; margin-top:6px; font-size:.85rem; line-height:1.5; }
+@media(max-width:360px) { .expression-timeline ol { grid-template-columns:1fr; } }

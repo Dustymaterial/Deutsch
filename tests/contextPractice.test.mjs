@@ -20,7 +20,7 @@ const submission=(q,id,response,extra={})=>({id,key:q.key,at:'2026-12-11T12:00:0
 const fitting=q=>q.choices.find(choice=>gradeContextChoice(q.key,choice.value).correct).value
 const other=q=>q.choices.find(choice=>!gradeContextChoice(q.key,choice.value).correct).value
 test('all dialogue choices assess the explicit goal and accept multiple authored replies without exposing intent keys',()=>{
- const questions=contextChoiceQuestions();assert.equal(questions.length,14)
+ const questions=contextChoiceQuestions();assert.equal(questions.length,17)
  for(const q of questions){
   const scenario=dialogueScenario(q.scenarioId)
   assert.equal(q.skill,'context-intent');assert.equal(q.format,'recognition')

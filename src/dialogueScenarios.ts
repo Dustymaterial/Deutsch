@@ -1,6 +1,7 @@
+import {timingScenarios} from './timingContrasts.ts'
 import {verbMeaningScenarios} from './verbMeaningContrasts.ts'
 import {shoppingScenarios} from './shoppingScenarios.ts'
-export type DialogueTopic='introduction'|'clarification'|'shopping'|'routine'|'planning'|'contrast'
+export type DialogueTopic='introduction'|'clarification'|'shopping'|'routine'|'planning'|'contrast'|'timing'
 export type DialogueRole={id:string;label:string}
 export type DialogueTurn={speaker:string;de:string;en:string}
 export type DialogueReply={id:string;de:string;en:string;intent:string;note:string}
@@ -10,7 +11,7 @@ const text=(value:unknown,max:number):value is string=>typeof value==='string'&&
 const id=(value:unknown):value is string=>text(value,100)&&/^[a-z0-9:-]+$/.test(value)
 const fields=(value:Record<string,unknown>,keys:string[])=>Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key))
 export function validDialogueScenario(value:unknown):value is DialogueScenario {
- if(!object(value)||!fields(value,['id','title','topic','register','situation','roles','turns','target','replies','sources'])||!id(value.id)||!text(value.title,80)||!text(value.situation,500)||(typeof value.topic!=='string'||!['introduction','clarification','shopping','routine','planning','contrast'].includes(value.topic))||(typeof value.register!=='string'||!['informal','formal','neutral'].includes(value.register)))return false
+ if(!object(value)||!fields(value,['id','title','topic','register','situation','roles','turns','target','replies','sources'])||!id(value.id)||!text(value.title,80)||!text(value.situation,500)||(typeof value.topic!=='string'||!['introduction','clarification','shopping','routine','planning','contrast','timing'].includes(value.topic))||(typeof value.register!=='string'||!['informal','formal','neutral'].includes(value.register)))return false
  if(!Array.isArray(value.roles)||value.roles.length<2||value.roles.length>4||!value.roles.every(role=>object(role)&&fields(role,['id','label'])&&id(role.id)&&text(role.label,80))||new Set(value.roles.map(role=>role.id)).size!==value.roles.length)return false
  const roles=value.roles.map(role=>role.id)
  if(!Array.isArray(value.turns)||!value.turns.length||value.turns.length>6||!value.turns.every(turn=>object(turn)&&fields(turn,['speaker','de','en'])&&roles.includes(turn.speaker)&&text(turn.de,300)&&text(turn.en,300)))return false
@@ -33,7 +34,7 @@ const core:DialogueScenario[]=[
   {id:'understood',de:'Danke, ich habe verstanden.',en:'Thank you, I understood.',intent:'acknowledge',note:'This signals understanding rather than requesting repetition.'},
  ],sources:['https://www.duden.de/sprachwissen/sprachratgeber/Hofliche-Aufforderungen','https://www.duden.de/rechtschreibung/wiederholen_wiederholt']},
 ]
-core.push(...shoppingScenarios(),...verbMeaningScenarios())
+core.push(...shoppingScenarios(),...verbMeaningScenarios(),...timingScenarios())
 if(new Set(core.map(scenario=>scenario.id)).size!==core.length||!core.every(validDialogueScenario))throw new Error('An authored dialogue scenario is invalid.')
 export function dialogueScenarioOptions(){return core.map(scenario=>({value:scenario.id,label:scenario.title}))}
 export function dialogueScenario(id:string){const scenario=core.find(item=>item.id===id);return scenario?structuredClone(scenario):null}
