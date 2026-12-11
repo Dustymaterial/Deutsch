@@ -1,0 +1,13 @@
+.expressions-card { gap:4px; }
+.expressions-turn { margin:8px 0 16px; }
+.expressions-turn .copy-text { margin:0; }
+.expressions-speaker { color:#6b706b; margin:0 0 10px; font-size:.9rem; }
+.expressions-replies { display:flex; flex-direction:column; gap:10px; margin:0 0 24px; }
+.expressions-replies button { width:100%; min-height:48px; padding:14px 16px; border:0; border-radius:16px; background:#e9e9e1; color:var(--ink); font:inherit; line-height:1.5; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+.expressions-replies button[aria-pressed=true] { background:#f8e8b9; }
+.expressions-response { border-top:1px solid #e6e4dc; padding-top:12px; margin-bottom:24px; line-height:1.6; overflow-wrap:anywhere; }
+.expressions-response .copy-text { margin:4px 0; }
+.expressions-sources { margin-top:24px; line-height:1.7; }
+.expressions-sources summary { cursor:pointer; }
+.expressions-sources ul { margin:10px 0 0; padding-left:20px; }
+.expressions-sources a { color:var(--ink); }
