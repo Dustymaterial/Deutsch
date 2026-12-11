@@ -200,3 +200,5 @@ Use **Deutsch by TFRI** as the repository-facing project identity and **Deutsch*
 - Capitalization exploration uses exact authored spans and distinguishes noun Morgen, tomorrow and mornings. Initial Morgen can remain an adverb; initial Sie with plural agreement is ambiguous between they and formal you without context. Preserve case in contextual answers, never infer addressee count from formal agreement, and keep reference exploration unscored.
 
 - Later Expressions contrasts require explicit topic selection. Exclude later tasks from default mixed availability, results and session pools. Hatte reports a past fact while hätte is Konjunktiv II, not simply a past-tense spelling variant. Preserve umlauts and old keys; unreviewed wording remains unassessed.
+
+- Routine/family expression contexts specify the referent, origin versus residence, activity and time. Pronoun alternatives inherit only the authored context, never inferred gender or number from a name. The corpus adapter adds metadata only; every sentence, accepted phrase and contrast remains authored.

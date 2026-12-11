@@ -20,7 +20,7 @@ const submission=(q,id,response,extra={})=>({id,key:q.key,at:'2026-12-11T12:00:0
 const fitting=q=>q.choices.find(choice=>gradeContextChoice(q.key,choice.value).correct).value
 const other=q=>q.choices.find(choice=>!gradeContextChoice(q.key,choice.value).correct).value
 test('all dialogue choices assess the explicit goal and accept multiple authored replies without exposing intent keys',()=>{
- const questions=contextChoiceQuestions();assert.equal(questions.length,23)
+ const questions=contextChoiceQuestions();assert.equal(questions.length,29)
  for(const q of questions){
   const scenario=dialogueScenario(q.scenarioId)
   assert.equal(q.skill,'context-intent');assert.equal(q.format,'recognition')
@@ -38,7 +38,7 @@ test('sessions freeze at eight unique situations, scope topics and shuffle witho
  for(const q of session){const original=contextChoiceQuestions().find(item=>item.key===q.key);assert.deepEqual([...q.choices.map(c=>c.value)].sort(),original.choices.map(c=>c.value).sort());assert.notDeepEqual(q.choices,original.choices)}
  assert.equal(makeContextChoiceSession(progress,now,'shopping').length,8)
  assert.equal(makeContextChoiceSession(progress,now,'clarification').length,1)
- assert.equal(makeContextChoiceSession(progress,now,'introduction').length,1)
+ assert.equal(makeContextChoiceSession(progress,now,'introduction').length,3)
 })
 test('durable choice results distinguish fitting, different-goal and helped outcomes with exact retries',async()=>{
  reset();const q=contextChoiceQuestions()[0]
