@@ -15,11 +15,44 @@
   .deck-menu-popover, .menu-panel, .add-dialog, .confirm-dialog, .offline-voice-dialog,
   .companion-workspace, .companion-chat, .group-workspace, .articles-summary,
   .articles-lesson, .articles-focus, .verbs-session-summary, .verbs-results,
-  .sentences-session-summary, .sentences-results, .learn-review, .learn-end {
+  .sentences-session-summary, .sentences-results, .learn-review, .learn-end,
+  .account-popover, .group-details-popover, .moderation-card, .companion-practice-card,
+  .companion-search-panel, .companion-row-popover, .companion-sidebar-details .companion-row-popover {
     background-color: #242728 !important;
     color: var(--ink);
     border-color: rgba(235, 232, 224, .14);
   }
+  .companion-workspace-view { background: #202324; color: var(--ink); }
+  .companion-workspace, .companion-sidebar, .companion-chat, .companion-chat-stream { color: var(--ink); }
+  .companion-person-card, .companion-result-card, .companion-list-section,
+  .group-card, .group-members li, .moderation-card blockquote,
+  .companion-word-card, .companion-practice-response, .shared-word-note {
+    background-color: #2d3031;
+    color: var(--ink);
+    border-color: rgba(235, 232, 224, .14);
+  }
+  .companion-chat-header, .group-chat-header { background-color: #242728; color: var(--ink); border-color: rgba(235, 232, 224, .14); }
+  .companion-sidebar-heading h1, .companion-chat-header h2, .companion-chat-welcome h2,
+  .group-info-stats dd, .group-members li > span, .moderation-card blockquote { color: var(--ink); }
+  .account-field, .account-popover-heading span, .account-message, .companion-card-note,
+  .companion-empty-note, .companion-search-note, .companion-field, .group-description,
+  .group-create-note, .moderation-details, .moderation-card time, .group-info-description { color: #b8b6b0; }
+  .account-field input, .companion-field input, .companion-field textarea, .companion-field select,
+  .companion-message-search input, .companion-chat-composer textarea, .group-search,
+  .group-search input, .group-details-popover input, .group-details-popover textarea,
+  .group-details-popover select, .moderation-card select {
+    background-color: #1b1e1f;
+    color: var(--ink);
+    border-color: rgba(235, 232, 224, .2);
+  }
+  .companion-header-pill, .companion-icon-button, .companion-deck-toggle,
+  .group-create-toggle, .group-join, .moderation-refresh { background-color: #343839; color: var(--ink); }
+  .companion-chat-composer, .companion-chat-toolbar { background: transparent; }
+  .companion-practice-connection, .group-safety-notice { background: #493d29; color: #f0d9a8; }
+  .group-practice-tag, .companion-practice-tag { background: #51472f; color: #f2dfad; }
+  .companion-word-card-status { background: #303934; color: #c0d5c4; }
+  .companion-word-card-add, .group-use-word { background: #35443a; color: #c0d5c4; }
+  .companion-review-pill, .companion-reaction-picker, .companion-reaction { background: #343839; color: var(--ink); }
   .card-front h2, .card-back-content, .deck-menu-popover button, .deck-menu-popover a { color: var(--ink); }
   .study-mode-toggle button.selected, .primary-button, .group-create-form .companion-primary-button,
   .confirm-dialog-actions .confirm-accept { background-color: #eeeae4; color: #252628; }
@@ -33,6 +66,9 @@
     border-color: rgba(235, 232, 224, .2);
   }
   input::placeholder, textarea::placeholder { color: #aaa9a3; opacity: 1; }
+  .account-field input::placeholder, .companion-field input::placeholder,
+  .companion-field textarea::placeholder, .companion-chat-composer textarea::placeholder,
+  .group-details-popover input::placeholder, .group-details-popover textarea::placeholder { color: #aaa9a3; }
   .app-header, .chat-header, .companion-header, .group-header { background-color: #202324; color: var(--ink); }
   .companion-list, .groups-panel, .group-card, .message-composer, .chat-composer { background-color: #292c2d; color: var(--ink); }
   .articles-intro, .articles-setup > p, .articles-statistics, .articles-instruction,

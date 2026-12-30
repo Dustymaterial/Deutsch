@@ -83,6 +83,15 @@ button:disabled {
   color:#716b65;
   font-weight:400
 }
+@media (prefers-color-scheme:dark) {
+  :root { color-scheme:dark; color:#eeeae4; background:#17191a }
+  p,.quiet { color:#b8b6b0 }
+  button { background:#323536; color:#eeeae4 }
+  .primary { background:#eeeae4; color:#252628 }
+  .cream,.pill { background:#51472f; color:#f2dfad }
+  input { background:#1b1e1f; color:#eeeae4; border-color:#55595a }
+  #status { color:#c0d5c4 }
+}
 input {
   display:block;
   width:100%;
